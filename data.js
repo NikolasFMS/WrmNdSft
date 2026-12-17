@@ -600,6 +600,251 @@
     "sideB": "Вечное",
     "sideAEn": "Urgent",
     "sideBEn": "Eternal"
+  },
+  {
+    "id": "def-86",
+    "sideA": "Многолетнее",
+    "sideB": "Сезонное",
+    "sideAEn": "Perennial",
+    "sideBEn": "Seasonal"
+  },
+  {
+    "id": "def-87",
+    "sideA": "Открывающееся",
+    "sideB": "Складное",
+    "sideAEn": "Openable",
+    "sideBEn": "Foldable"
+  },
+  {
+    "id": "def-88",
+    "sideA": "Нематериальное",
+    "sideB": "Осязаемое",
+    "sideAEn": "Intangible",
+    "sideBEn": "Tangible"
+  },
+  {
+    "id": "def-89",
+    "sideA": "Сильное",
+    "sideB": "Хлипкое",
+    "sideAEn": "Strong",
+    "sideBEn": "Flimsy"
+  },
+  {
+    "id": "def-90",
+    "sideA": "Собираемое",
+    "sideB": "Рассыпчатое",
+    "sideAEn": "Collectible",
+    "sideBEn": "Crumbly"
+  },
+  {
+    "id": "def-91",
+    "sideA": "Дорожное",
+    "sideB": "Оседлое",
+    "sideAEn": "Travel",
+    "sideBEn": "Settled"
+  },
+  {
+    "id": "def-92",
+    "sideA": "Пустяковое",
+    "sideB": "Судьбоносное",
+    "sideAEn": "Trivial",
+    "sideBEn": "Fateful"
+  },
+  {
+    "id": "def-93",
+    "sideA": "Пупырчатое",
+    "sideB": "Гладкое",
+    "sideAEn": "Bumpy",
+    "sideBEn": "Smooth"
+  },
+  {
+    "id": "def-94",
+    "sideA": "Ритмичное",
+    "sideB": "Хаотичное",
+    "sideAEn": "Rhythmic",
+    "sideBEn": "Chaotic"
+  },
+  {
+    "id": "def-95",
+    "sideA": "Головное",
+    "sideB": "Подручное",
+    "sideAEn": "Head-worn",
+    "sideBEn": "Handy"
+  },
+  {
+    "id": "def-96",
+    "sideA": "Поддельное",
+    "sideB": "Подлинное",
+    "sideAEn": "Counterfeit",
+    "sideBEn": "Authentic"
+  },
+  {
+    "id": "def-97",
+    "sideA": "Любимое",
+    "sideB": "Нежеланное",
+    "sideAEn": "Beloved",
+    "sideBEn": "Unwanted"
+  },
+  {
+    "id": "def-98",
+    "sideA": "Худое",
+    "sideB": "Пышное",
+    "sideAEn": "Thin",
+    "sideBEn": "Plump"
+  },
+  {
+    "id": "def-99",
+    "sideA": "Беспощадное",
+    "sideB": "Бережное",
+    "sideAEn": "Merciless",
+    "sideBEn": "Gentle"
+  },
+  {
+    "id": "def-100",
+    "sideA": "Увлекательное",
+    "sideB": "Монотонное",
+    "sideAEn": "Captivating",
+    "sideBEn": "Monotonous"
+  },
+  {
+    "id": "def-101",
+    "sideA": "Освежающее",
+    "sideB": "Душное",
+    "sideAEn": "Refreshing",
+    "sideBEn": "Stuffy"
+  },
+  {
+    "id": "def-102",
+    "sideA": "Позднее",
+    "sideB": "Раннее",
+    "sideAEn": "Late",
+    "sideBEn": "Early"
+  },
+  {
+    "id": "def-103",
+    "sideA": "Тканевое",
+    "sideB": "Кожаное",
+    "sideAEn": "Fabric",
+    "sideBEn": "Leather"
+  },
+  {
+    "id": "def-104",
+    "sideA": "Изнурительное",
+    "sideB": "Расслабляющее",
+    "sideAEn": "Exhausting",
+    "sideBEn": "Relaxing"
+  },
+  {
+    "id": "def-105",
+    "sideA": "Порционное",
+    "sideB": "Безразмерное",
+    "sideAEn": "Portioned",
+    "sideBEn": "Oversized"
+  },
+  {
+    "id": "def-106",
+    "sideA": "Нижнее",
+    "sideB": "Верхнее",
+    "sideAEn": "Lower",
+    "sideBEn": "Upper"
+  },
+  {
+    "id": "def-107",
+    "sideA": "Печатное",
+    "sideB": "Рукописное",
+    "sideAEn": "Printed",
+    "sideBEn": "Handwritten"
+  },
+  {
+    "id": "def-108",
+    "sideA": "Ценное",
+    "sideB": "Бесплатное",
+    "sideAEn": "Valuable",
+    "sideBEn": "Free"
+  },
+  {
+    "id": "def-109",
+    "sideA": "Развлекательное",
+    "sideB": "Познавательное",
+    "sideAEn": "Entertaining",
+    "sideBEn": "Educational"
+  },
+  {
+    "id": "def-110",
+    "sideA": "Скрипучее",
+    "sideB": "Шипучее",
+    "sideAEn": "Creaky",
+    "sideBEn": "Fizzy"
+  },
+  {
+    "id": "def-111",
+    "sideA": "Вязаное",
+    "sideB": "Плетёное",
+    "sideAEn": "Knitted",
+    "sideBEn": "Woven"
+  },
+  {
+    "id": "def-112",
+    "sideA": "Копчёное",
+    "sideB": "Варёное",
+    "sideAEn": "Smoked",
+    "sideBEn": "Boiled"
+  },
+  {
+    "id": "def-113",
+    "sideA": "Матовое",
+    "sideB": "Зеркальное",
+    "sideAEn": "Matte",
+    "sideBEn": "Mirrored"
+  },
+  {
+    "id": "def-114",
+    "sideA": "Угловатое",
+    "sideB": "Обтекаемое",
+    "sideAEn": "Angular",
+    "sideBEn": "Streamlined"
+  },
+  {
+    "id": "def-115",
+    "sideA": "Пряное",
+    "sideB": "Пресное",
+    "sideAEn": "Spicy",
+    "sideBEn": "Bland"
+  },
+  {
+    "id": "def-116",
+    "sideA": "Шершавое",
+    "sideB": "Бархатное",
+    "sideAEn": "Rough",
+    "sideBEn": "Velvety"
+  },
+  {
+    "id": "def-117",
+    "sideA": "Пружинистое",
+    "sideB": "Вязкое",
+    "sideAEn": "Springy",
+    "sideBEn": "Viscous"
+  },
+  {
+    "id": "def-118",
+    "sideA": "Овальное",
+    "sideB": "Треугольное",
+    "sideAEn": "Oval",
+    "sideBEn": "Triangular"
+  },
+  {
+    "id": "def-119",
+    "sideA": "Душистое",
+    "sideB": "Сквозное",
+    "sideAEn": "Fragrant",
+    "sideBEn": "Drafty"
+  },
+  {
+    "id": "def-120",
+    "sideA": "Половинчатое",
+    "sideB": "Цельное",
+    "sideAEn": "Partial",
+    "sideBEn": "Whole"
   }
 ];
 
@@ -2463,6 +2708,181 @@
       "Monument",
       "Surprise"
     ]
+  },
+  {
+    "id": "task-61",
+    "sideA": ["Фляжка", "Авокадо", "Геккон", "Пристань", "Блик"],
+    "sideB": ["Шезлонг", "Бриошь", "Цапля", "Причал", "Силуэт"],
+    "sideAEn": ["Flask", "Avocado", "Gecko", "Jetty", "Glare"],
+    "sideBEn": ["Deck Chair", "Brioche", "Heron", "Pier", "Silhouette"]
+  },
+  {
+    "id": "task-62",
+    "sideA": ["Патефон", "Васаби", "Хорёк", "Тоннель", "Интрига"],
+    "sideB": ["Метроном", "Имбирь", "Горностай", "Перекрёсток", "Сплетня"],
+    "sideAEn": ["Gramophone", "Wasabi", "Ferret", "Tunnel", "Intrigue"],
+    "sideBEn": ["Metronome", "Ginger", "Stoat", "Crossroads", "Gossip"]
+  },
+  {
+    "id": "task-63",
+    "sideA": ["Скафандр", "Курага", "Альпака", "Чердак", "Азарт"],
+    "sideB": ["Акваланг", "Чернослив", "Капибара", "Подвал", "Ностальгия"],
+    "sideAEn": ["Spacesuit", "Dried Apricot", "Alpaca", "Attic", "Thrill"],
+    "sideBEn": ["Scuba Gear", "Prune", "Capybara", "Basement", "Nostalgia"]
+  },
+  {
+    "id": "task-64",
+    "sideA": ["Соковыжималка", "Профитроль", "Дикобраз", "Оранжерея", "Пауза"],
+    "sideB": ["Кофемолка", "Парфе", "Тапир", "Планета", "Дедлайн"],
+    "sideAEn": ["Juicer", "Profiterole", "Porcupine", "Greenhouse", "Pause"],
+    "sideBEn": ["Coffee Grinder", "Parfait", "Tapir", "Planet", "Deadline"]
+  },
+  {
+    "id": "task-65",
+    "sideA": ["Подзорная труба", "Фисташка", "Журавль", "Ущелье", "Флирт"],
+    "sideB": ["Лупа", "Миндаль", "Тукан", "Перекат", "Компромисс"],
+    "sideAEn": ["Spyglass", "Pistachio", "Crane", "Gorge", "Flirt"],
+    "sideBEn": ["Magnifying Glass", "Almond", "Toucan", "River Rapids", "Compromise"]
+  },
+  {
+    "id": "task-66",
+    "sideA": ["Стремянка", "Ревень", "Выхухоль", "Пасека", "Шёпот"],
+    "sideB": ["Табурет", "Щавель", "Бурундук", "Мельница", "Хохот"],
+    "sideAEn": ["Stepladder", "Rhubarb", "Desman", "Apiary", "Whisper"],
+    "sideBEn": ["Stool", "Sorrel", "Chipmunk", "Windmill", "Laughter"]
+  },
+  {
+    "id": "task-67",
+    "sideA": ["Флюгер", "Пышка", "Камбала", "Амфитеатр", "Марево"],
+    "sideB": ["Громоотвод", "Коржик", "Нерпа", "Карусель", "Дежавю"],
+    "sideAEn": ["Weathervane", "Beignet", "Flounder", "Amphitheater", "Haze"],
+    "sideBEn": ["Lightning Rod", "Shortbread", "Ringed Seal", "Carousel", "Deja Vu"]
+  },
+  {
+    "id": "task-68",
+    "sideA": ["Портсигар", "Оливка", "Светлячок", "Базар", "Аплодисменты"],
+    "sideB": ["Копилка", "Каперс", "Богомол", "Барахолка", "Овация"],
+    "sideAEn": ["Cigarette Case", "Olive", "Firefly", "Bazaar", "Applause"],
+    "sideBEn": ["Piggy Bank", "Caper", "Mantis", "Flea Market", "Ovation"]
+  },
+  {
+    "id": "task-69",
+    "sideA": ["Калейдоскоп", "Нуга", "Лемур", "Грот", "Парадокс"],
+    "sideB": ["Стереоскоп", "Пастила", "Опоссум", "Затон", "Дилемма"],
+    "sideAEn": ["Kaleidoscope", "Nougat", "Lemur", "Grotto", "Paradox"],
+    "sideBEn": ["Stereoscope", "Fruit Paste", "Opossum", "Backwater", "Dilemma"]
+  },
+  {
+    "id": "task-70",
+    "sideA": ["Шлагбаум", "Козинак", "Мангуст", "Балкон", "Карантин"],
+    "sideB": ["Турникет", "Щербет", "Вомбат", "Веранда", "Каникулы"],
+    "sideAEn": ["Barrier Gate", "Seed Brittle", "Mongoose", "Balcony", "Quarantine"],
+    "sideBEn": ["Turnstile", "Sherbet", "Wombat", "Veranda", "Holidays"]
+  },
+  {
+    "id": "task-71",
+    "sideA": ["Шкатулка", "Равиоли", "Перепел", "Набережная", "Импровизация"],
+    "sideB": ["Саквояж", "Ньокки", "Фазан", "Привал", "Дебют"],
+    "sideAEn": ["Jewelry Box", "Ravioli", "Quail", "Embankment", "Improvisation"],
+    "sideBEn": ["Carpetbag", "Gnocchi", "Pheasant", "Campsite", "Debut"]
+  },
+  {
+    "id": "task-72",
+    "sideA": ["Подтяжки", "Базилик", "Лангуст", "Коса", "Ревность"],
+    "sideB": ["Запонки", "Корица", "Каракатица", "Риф", "Зависть"],
+    "sideAEn": ["Suspenders", "Basil", "Spiny Lobster", "Sandspit", "Jealousy"],
+    "sideBEn": ["Cufflinks", "Cinnamon", "Cuttlefish", "Reef", "Envy"]
+  },
+  {
+    "id": "task-73",
+    "sideA": ["Клаксон", "Кешью", "Косуля", "Торос", "Алиби"],
+    "sideB": ["Камертон", "Фундук", "Зубр", "Бархан", "Вердикт"],
+    "sideAEn": ["Car Horn", "Cashew", "Roe Deer", "Ice Hummock", "Alibi"],
+    "sideBEn": ["Tuning Fork", "Hazelnut", "Bison", "Sand Dune", "Verdict"]
+  },
+  {
+    "id": "task-74",
+    "sideA": ["Вантуз", "Морс", "Ласка", "Трамвайная линия", "Спойлер"],
+    "sideB": ["Веник", "Капучино", "Норка", "Канатная дорога", "Инсайт"],
+    "sideAEn": ["Plunger", "Berry Drink", "Weasel", "Tram Line", "Spoiler"],
+    "sideBEn": ["Broom", "Cappuccino", "Mink", "Cable Car", "Insight"]
+  },
+  {
+    "id": "task-75",
+    "sideA": ["Бумеранг", "Штрудель", "Каракал", "Фонтан", "Блеф"],
+    "sideB": ["Рогатка", "Шарлотка", "Гепард", "Родник", "Пари"],
+    "sideAEn": ["Boomerang", "Strudel", "Caracal", "Fountain", "Bluff"],
+    "sideBEn": ["Slingshot", "Apple Pie", "Cheetah", "Spring", "Wager"]
+  },
+  {
+    "id": "task-76",
+    "sideA": ["Напёрсток", "Хрен", "Удод", "Ангар", "Соблазн"],
+    "sideB": ["Пинцет", "Укроп", "Зяблик", "Депо", "Сомнение"],
+    "sideAEn": ["Thimble", "Horseradish", "Hoopoe", "Hangar", "Temptation"],
+    "sideBEn": ["Tweezers", "Dill", "Chaffinch", "Depot", "Doubt"]
+  },
+  {
+    "id": "task-77",
+    "sideA": ["Маятник", "Личи", "Муравьед", "Виадук", "Авантюра"],
+    "sideB": ["Хронометр", "Папайя", "Ехидна", "Эстакада", "Рутина"],
+    "sideAEn": ["Pendulum", "Lychee", "Anteater", "Viaduct", "Adventure"],
+    "sideBEn": ["Chronometer", "Papaya", "Echidna", "Overpass", "Routine"]
+  },
+  {
+    "id": "task-78",
+    "sideA": ["Гобелен", "Буррито", "Филин", "Космодром", "Эйфория"],
+    "sideB": ["Витраж", "Кесадилья", "Баклан", "Приют", "Апатия"],
+    "sideAEn": ["Tapestry", "Burrito", "Eagle Owl", "Spaceport", "Euphoria"],
+    "sideBEn": ["Stained Glass", "Quesadilla", "Cormorant", "Shelter", "Apathy"]
+  },
+  {
+    "id": "task-79",
+    "sideA": ["Прищепка", "Крендель", "Актиния", "Беседка", "Сенсация"],
+    "sideB": ["Булавка", "Баранка", "Мидия", "Теплица", "Традиция"],
+    "sideAEn": ["Clothespin", "Pretzel", "Sea Anemone", "Gazebo", "Sensation"],
+    "sideBEn": ["Safety Pin", "Bagel Ring", "Mussel", "Conservatory", "Tradition"]
+  },
+  {
+    "id": "task-80",
+    "sideA": ["Ступка", "Артишок", "Шмель", "Бульвар", "Харизма"],
+    "sideB": ["Сито", "Спаржа", "Стрекоза", "Переулок", "Интуиция"],
+    "sideAEn": ["Mortar", "Artichoke", "Bumblebee", "Boulevard", "Charisma"],
+    "sideBEn": ["Sieve", "Asparagus", "Dragonfly", "Alley", "Intuition"]
+  },
+  {
+    "id": "task-81",
+    "sideA": ["Шарманка", "Брусника", "Колибри", "Шахта", "Юмор"],
+    "sideB": ["Волынка", "Облепиха", "Альбатрос", "Карьер", "Ирония"],
+    "sideAEn": ["Barrel Organ", "Lingonberry", "Hummingbird", "Mine", "Humor"],
+    "sideBEn": ["Bagpipes", "Sea Buckthorn", "Albatross", "Quarry", "Irony"]
+  },
+  {
+    "id": "task-82",
+    "sideA": ["Абажур", "Рататуй", "Тушканчик", "Заповедник", "Обещание"],
+    "sideB": ["Подсвечник", "Гаспачо", "Шиншилла", "Дендрарий", "Извинение"],
+    "sideAEn": ["Lampshade", "Ratatouille", "Jerboa", "Nature Reserve", "Promise"],
+    "sideBEn": ["Candlestick", "Gazpacho", "Chinchilla", "Arboretum", "Apology"]
+  },
+  {
+    "id": "task-83",
+    "sideA": ["Пульверизатор", "Чуррос", "Тритон", "Пансионат", "Стимул"],
+    "sideB": ["Овощечистка", "Маффин", "Игуана", "Хостел", "Энтузиазм"],
+    "sideAEn": ["Spray Bottle", "Churros", "Newt", "Resort Lodge", "Incentive"],
+    "sideBEn": ["Peeler", "Muffin", "Iguana", "Hostel", "Enthusiasm"]
+  },
+  {
+    "id": "task-84",
+    "sideA": ["Кокошник", "Хумус", "Блоха", "Платформа", "Эпилог"],
+    "sideB": ["Сомбреро", "Песто", "Цикада", "Перрон", "Пролог"],
+    "sideAEn": ["Kokoshnik", "Hummus", "Flea", "Platform", "Epilogue"],
+    "sideBEn": ["Sombrero", "Pesto", "Cicada", "Train Platform", "Prologue"]
+  },
+  {
+    "id": "task-85",
+    "sideA": ["Стремя", "Марципан", "Антилопа", "Катакомбы", "Кульминация"],
+    "sideB": ["Уздечка", "Пралине", "Окапи", "Подземелье", "Антракт"],
+    "sideAEn": ["Stirrup", "Marzipan", "Antelope", "Catacombs", "Climax"],
+    "sideBEn": ["Bridle", "Praline", "Okapi", "Dungeon", "Intermission"]
   }
 ];
 

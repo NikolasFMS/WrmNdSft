@@ -1,7 +1,7 @@
 // Strictly isolated Service Worker for «Тёплое с мягким» (Vanilka)
 // Safe for multi-app GitHub Pages hosting: only touches its own cache prefix and own scope.
 const CACHE_PREFIX = 'teploe-s-myagkim-vanilka-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 
 const PRECACHE_ASSETS = [
   './',
