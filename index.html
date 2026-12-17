@@ -4,60 +4,82 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Тёплое с мягким — Цифровой планшет</title>
-    <meta
-      name="description"
-      content="Помощник для «Тёплое с мягким»."
-    />
-    <meta name="theme-color" content="#13294B" />
+    <meta name="description" content="Помощник для «Тёплое с мягким»." />
+    <meta property="og:title" content="Тёплое с мягким — Цифровой планшет" />
+    <meta property="og:description" content="Помощник для «Тёплое с мягким»." />
+    <meta name="theme-color" id="theme-color-meta" content="#122340" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Тёплое" />
+    <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("tsm_vanilka_teploe_settings_v1");
+          if (raw && JSON.parse(raw).darkMode) {
+            document.documentElement.setAttribute("data-theme", "dark");
+            var m = document.getElementById("theme-color-meta");
+            if (m) m.setAttribute("content", "#080F1E");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <div id="app" class="app-shell">
       <header class="top-header">
-        <div class="container header-inner">
-          <button type="button" id="logo-btn" class="logo-btn">
+        <div class="header-inner">
+          <button type="button" id="logo-btn" class="logo-btn" aria-label="Тёплое с мягким">
             <span class="logo-mark" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-                <path
-                  d="M7 25V12.5L12.5 16.5H23.5L29 12.5V25C29 27 27.2 28.5 25 28.5H11C8.8 28.5 7 27 7 25Z"
-                  fill="#F4C430"
-                />
-                <circle cx="14.5" cy="21" r="1.7" fill="#13294B" />
-                <circle cx="21.5" cy="21" r="1.7" fill="#13294B" />
-                <circle cx="18" cy="10" r="2.6" fill="#E03A88" />
-                <path
-                  d="M16.2 24L18 25.4L19.8 24"
-                  stroke="#13294B"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
+              <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+                <rect width="64" height="64" rx="15" fill="#1C3661" />
+                <rect x="31" y="7" width="2" height="4" rx="1" fill="#FFE066" />
+                <rect x="18.5" y="10.5" width="2" height="4" rx="1" transform="rotate(-38 18.5 10.5)" fill="#F9CA48" />
+                <rect x="43.5" y="11.8" width="2" height="4" rx="1" transform="rotate(38 43.5 11.8)" fill="#F9CA48" />
+                <path d="M18 25.5C18 17.8 24.3 11.5 32 11.5C39.7 11.5 46 17.8 46 25.5H18Z" fill="#F5C02E" />
+                <rect x="9.5" y="28" width="45" height="9" rx="4.5" fill="#FFFFFF" />
+                <rect x="31.5" y="29.5" width="1" height="6" rx="0.5" fill="#CBD5E1" />
+                <circle cx="15" cy="32.5" r="2.7" fill="#F2B11C" />
+                <circle cx="21" cy="32.5" r="2.7" fill="#F2B11C" />
+                <circle cx="37.5" cy="32.5" r="2.7" fill="#E1357E" />
+                <circle cx="43.5" cy="32.5" r="2.7" fill="#E1357E" />
+                <circle cx="49.5" cy="32.5" r="2.7" fill="#E1357E" />
+                <path d="M17.5 39.5H46.5C46.5 44.2 43.5 47.6 39.3 48.2C38.1 51.4 35.3 53.4 32 53.4C28.7 53.4 25.9 51.4 24.7 48.2C20.5 47.6 17.5 44.2 17.5 39.5Z" fill="#E63B82" />
               </svg>
             </span>
             <span id="brand-title" class="brand-title">Тёплое с мягким</span>
           </button>
 
           <div class="header-actions">
-            <button type="button" id="lang-btn" class="btn-lang">RU</button>
-            <button type="button" id="rules-btn" class="btn-rules">Правила</button>
+            <button type="button" id="lang-btn" class="header-pill-btn">RU</button>
+            <button type="button" id="settings-btn" class="header-icon-btn" aria-label="Настройки">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
           </div>
         </div>
       </header>
 
-      <div id="context-strip" class="context-strip hidden"></div>
+      <main id="main-content" class="main-stage"></main>
 
-      <main id="main-content" class="container main-content"></main>
+      <!-- Victory Confetti Canvas -->
+      <canvas id="confetti-canvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
 
-      <!-- Exit Game Modal -->
-      <div id="exit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exit-modal-title">
-        <div class="modal-card" id="exit-modal-card"></div>
+      <!-- Settings / Rules / Decks Sheet Modal -->
+      <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="modal-sheet" id="settings-modal-card"></div>
+      </div>
+
+      <!-- Universal Confirmation / Quick Picker Modal -->
+      <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="modal-card" id="confirm-modal-card"></div>
       </div>
 
       <!-- iOS Install Guide Modal -->
@@ -65,8 +87,8 @@
         <div class="modal-card" id="ios-modal-card"></div>
       </div>
 
-      <!-- Offline Mode Indicator -->
-      <div id="offline-toast" class="offline-toast hidden" role="status"></div>
+      <!-- Transient / Offline Toast -->
+      <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
     </div>
 
     <script src="./data.js"></script>

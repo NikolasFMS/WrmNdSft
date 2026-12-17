@@ -1,6 +1,8 @@
-/* Pure Vanilla JS Application for «Тёплое с мягким» (Vanilka)
- * Zero dependencies — full offline PWA, GitHub Pages multi-app isolation,
- * accidental reload guard, Web Audio tactile feedback, and all 5 game screens.
+/* Pure Vanilla JS Modular Application for «Тёплое с мягким»
+ * Zero dependencies — step-by-step mobile-first flow, 100dvh single-screen modules,
+ * hold-to-reveal hidden info, persistent non-repeating deck memory, Wake Lock,
+ * independent sound/haptics controls, victory confetti celebration, and
+ * strictly isolated GitHub Pages offline PWA + safe reinstall.
  */
 (function () {
   "use strict";
@@ -11,50 +13,77 @@
     return;
   }
 
-  // Strictly isolated storage keys so other apps on username.github.io/* are never affected
+  // Strictly isolated storage keys (safe for multi-app GitHub Pages hosting)
   var STORAGE_KEY = "tsm_vanilka_teploe_state_v1";
-  var PAGE_STORAGE_KEY = "tsm_vanilka_teploe_page_v1";
-  var PREV_PAGE_STORAGE_KEY = "tsm_vanilka_teploe_prev_page_v1";
-  var LAST_PLAY_PAGE_STORAGE_KEY = "tsm_vanilka_teploe_last_play_page_v1";
+  var PAGE_KEY = "tsm_vanilka_teploe_page_v2";
+  var LAST_PLAY_KEY = "tsm_vanilka_teploe_last_play_v2";
+  var SETTINGS_KEY = "tsm_vanilka_teploe_settings_v1";
+  var USED_DECK_KEY = "tsm_vanilka_teploe_used_cards_v1";
+  var CACHE_PREFIX = "teploe-s-myagkim-vanilka-";
 
-  var VALID_PAGES = ["setup", "task", "board", "scoring", "rules"];
-  var NON_RULES_PAGES = ["setup", "task", "board", "scoring"];
-  var PLAY_PAGES = ["task", "board", "scoring"];
-
+  var VALID_PAGES = [
+    "home",
+    "setup_mode",
+    "setup_players",
+    "handoff",
+    "task",
+    "board",
+    "reveal",
+    "scoring",
+    "victory"
+  ];
+  var PLAY_PAGES = ["handoff", "task", "board", "reveal", "scoring"];
   var SPLIT_OPTIONS = [6, 5, 4, 3, 2, 1, 0];
   var PLAYER_DELTA_BUTTONS = [-1, 1, 2, 3];
   var COOP_TALK_DELTA_BUTTONS = [-1, 1, 2, 4, 6];
   var COOP_MIND_DELTA_BUTTONS = [-1, 1, 2, 3, 5];
   var MODE_ORDER = ["competitive", "coop_talk", "coop_mind"];
 
-  // Inline crisp SVG icons (zero external icon libraries)
+  // Inline crisp SVG icons
   var ICONS = {
-    book: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
-    volOn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-    volOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
-    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-    trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
-    play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
-    reset: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
-    undo: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
-    alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-    repeat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
-    shuffle: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
-    dice: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>',
-    eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-    eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
-    arrowRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
-    arrowLeft: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
-    arrowDown: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
-    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-    lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-    download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-    logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
-    close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    trophy: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
-    chevronDown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
-    chevronUp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>'
+    play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+    arrowRight: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+    arrowLeft: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+    check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    repeat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+    shuffle: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    dice: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>',
+    reset: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+    undo: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+    close: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    download: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    trophy: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    fingerprint: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>',
+    home: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
   };
+
+  var HERO_EMBLEM_SVG =
+    '<svg class="home-emblem" viewBox="0 0 512 512" fill="none" aria-hidden="true">' +
+    '  <defs>' +
+    '    <linearGradient id="hBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1A335C"/><stop offset="100%" stop-color="#0E1D36"/></linearGradient>' +
+    '    <linearGradient id="hWarm" x1="120" y1="88" x2="360" y2="210" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE066"/><stop offset="100%" stop-color="#F2B11C"/></linearGradient>' +
+    '    <linearGradient id="hSoft" x1="140" y1="306" x2="380" y2="430" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F566A3"/><stop offset="100%" stop-color="#D42670"/></linearGradient>' +
+    '  </defs>' +
+    '  <rect width="512" height="512" rx="112" fill="url(#hBg)"/>' +
+    '  <rect x="249" y="54" width="14" height="24" rx="7" fill="#FFE066"/>' +
+    '  <rect x="148" y="84" width="14" height="24" rx="7" transform="rotate(-38 148 84)" fill="#F9CA48"/>' +
+    '  <rect x="350" y="92" width="14" height="24" rx="7" transform="rotate(38 350 92)" fill="#F9CA48"/>' +
+    '  <path d="M144 202C144 140.144 194.144 90 256 90C317.856 90 368 140.144 368 202H144Z" fill="url(#hWarm)"/>' +
+    '  <circle cx="232" cy="144" r="18" fill="#FFF7D6" fill-opacity="0.48"/>' +
+    '  <rect x="76" y="222" width="360" height="68" rx="34" fill="#FFFFFF"/>' +
+    '  <rect x="254" y="234" width="4" height="44" rx="2" fill="#CBD5E1"/>' +
+    '  <circle cx="118" cy="256" r="20" fill="#F2B11C"/>' +
+    '  <circle cx="166" cy="256" r="20" fill="#F2B11C"/>' +
+    '  <circle cx="298" cy="256" r="20" fill="#E1357E"/>' +
+    '  <circle cx="346" cy="256" r="20" fill="#E1357E"/>' +
+    '  <circle cx="394" cy="256" r="20" fill="#E1357E"/>' +
+    '  <path d="M138 310H374C374 348 349 376 315 380C305 406 283 422 256 422C229 422 207 406 197 380C163 376 138 348 138 310Z" fill="url(#hSoft)"/>' +
+    '</svg>';
 
   // ---------- Safe HTML Escaping ----------
   function escapeHtml(str) {
@@ -67,7 +96,72 @@
       .replace(/'/g, "&#39;");
   }
 
-  // ---------- Web Audio Tactile Sound Engine ----------
+  // ---------- Settings & Persistent Used-Deck Memory ----------
+  function loadSettings() {
+    var defaults = {
+      darkMode: false,
+      keepScreenAwake: true,
+      soundEnabled: true,
+      hapticsEnabled: true
+    };
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return defaults;
+      var parsed = JSON.parse(raw);
+      return {
+        darkMode: typeof parsed.darkMode === "boolean" ? parsed.darkMode : false,
+        keepScreenAwake: typeof parsed.keepScreenAwake === "boolean" ? parsed.keepScreenAwake : true,
+        soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true,
+        hapticsEnabled: typeof parsed.hapticsEnabled === "boolean" ? parsed.hapticsEnabled : true
+      };
+    } catch (e) {
+      return defaults;
+    }
+  }
+
+  function applyTheme() {
+    var isDark = Boolean(settings.darkMode);
+    if (isDark) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    var meta = document.getElementById("theme-color-meta");
+    if (meta) {
+      meta.setAttribute("content", isDark ? "#080F1E" : "#122340");
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {}
+  }
+
+  function loadUsedDeck() {
+    try {
+      var raw = localStorage.getItem(USED_DECK_KEY);
+      if (!raw) return { taskIds: [], defIds: [] };
+      var parsed = JSON.parse(raw);
+      return {
+        taskIds: Array.isArray(parsed.taskIds) ? parsed.taskIds : [],
+        defIds: Array.isArray(parsed.defIds) ? parsed.defIds : []
+      };
+    } catch (e) {
+      return { taskIds: [], defIds: [] };
+    }
+  }
+
+  function saveUsedDeck() {
+    try {
+      localStorage.setItem(USED_DECK_KEY, JSON.stringify(usedDeck));
+    } catch (e) {}
+  }
+
+  var settings = loadSettings();
+  var usedDeck = loadUsedDeck();
+
+  // ---------- Independent Web Audio & Haptics Engine ----------
   var audioCtx = null;
 
   function getAudioContext() {
@@ -88,6 +182,7 @@
   }
 
   function triggerVibrate(pattern) {
+    if (!settings.hapticsEnabled) return;
     try {
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         navigator.vibrate(pattern);
@@ -95,78 +190,117 @@
     } catch (e) {}
   }
 
-  function vibrateTap(ms) {
-    triggerVibrate(typeof ms === "number" ? ms : 12);
-  }
-
-  function vibrateLock() {
-    triggerVibrate([16, 26, 20]);
-  }
-
-  function playDiscClick(enabled) {
-    triggerVibrate(12);
-    if (!enabled) return;
+  function playDiscClick() {
+    triggerVibrate(10);
+    if (!settings.soundEnabled) return;
     var ctx = getAudioContext();
     if (!ctx) return;
     try {
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(520, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(190, ctx.currentTime + 0.045);
-      gain.gain.setValueAtTime(0.11, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      osc.frequency.setValueAtTime(540, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.042);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.048);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + 0.055);
+      osc.stop(ctx.currentTime + 0.052);
     } catch (e) {}
   }
 
-  function playCardFlip(enabled) {
-    triggerVibrate([14, 22, 14]);
-    if (!enabled) return;
-    var ctx = getAudioContext();
-    if (!ctx) return;
-    try {
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(280, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + 0.08);
-      gain.gain.setValueAtTime(0.07, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.095);
-    } catch (e) {}
-  }
-
-  function playScoreChime(enabled, positive) {
-    triggerVibrate(positive ? [28, 40, 28, 40, 65] : [35, 35]);
-    if (!enabled) return;
+  function playLockSnap() {
+    triggerVibrate([14, 24, 18]);
+    if (!settings.soundEnabled) return;
     var ctx = getAudioContext();
     if (!ctx) return;
     try {
       var now = ctx.currentTime;
-      var notes = positive ? [523.25, 659.25, 783.99] : [330, 261.63];
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.075);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    } catch (e) {}
+  }
+
+  function playCardFlip() {
+    triggerVibrate([12, 18, 12]);
+    if (!settings.soundEnabled) return;
+    var ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(290, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.08);
+      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch (e) {}
+  }
+
+  function playRevealChime() {
+    triggerVibrate([20, 30, 42]);
+    if (!settings.soundEnabled) return;
+    var ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var notes = [523.25, 659.25, 783.99];
       for (var i = 0; i < notes.length; i++) {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(notes[i], now + i * 0.07);
-        gain.gain.setValueAtTime(0.08, now + i * 0.07);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+        gain.gain.setValueAtTime(0.09, now + i * 0.065);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.2);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + i * 0.07);
-        osc.stop(now + i * 0.07 + 0.2);
+        osc.start(now + i * 0.065);
+        osc.stop(now + i * 0.065 + 0.22);
       }
     } catch (e) {}
   }
 
-  // ---------- Deck & State Helpers ----------
+  function playVictoryFanfare() {
+    triggerVibrate([30, 45, 30, 45, 90]);
+    if (!settings.soundEnabled) return;
+    var ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      var times = [0, 0.09, 0.18, 0.28, 0.42];
+      var durs = [0.16, 0.16, 0.18, 0.24, 0.48];
+      for (var i = 0; i < notes.length; i++) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = i === notes.length - 1 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(notes[i], now + times[i]);
+        gain.gain.setValueAtTime(0.1, now + times[i]);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + durs[i]);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + times[i]);
+        osc.stop(now + times[i] + durs[i] + 0.03);
+      }
+    } catch (e) {}
+  }
+
+  // ---------- Non-Repeating Deck Helpers ----------
   function shuffleArray(items) {
     var arr = items.slice();
     for (var i = arr.length - 1; i > 0; i--) {
@@ -176,6 +310,66 @@
       arr[j] = tmp;
     }
     return arr;
+  }
+
+  function buildCardMap(list) {
+    var map = {};
+    for (var i = 0; i < list.length; i++) {
+      map[list[i].id] = list[i];
+    }
+    return map;
+  }
+
+  function uniquePush(arr, id) {
+    if (id && arr.indexOf(id) === -1) {
+      arr.push(id);
+    }
+  }
+
+  // Draws `count` fresh cards without repeating ANY previously used card until the full deck is exhausted
+  function drawFreshCards(kind, count, allIds, excludeIds) {
+    var usedList = kind === "task" ? usedDeck.taskIds : usedDeck.defIds;
+    var excluded = excludeIds || [];
+    var drawn = [];
+
+    // Filter out deleted custom cards from usedList
+    var validSet = {};
+    for (var v = 0; v < allIds.length; v++) validSet[allIds[v]] = true;
+    usedList = usedList.filter(function (id) { return validSet[id]; });
+
+    while (drawn.length < count) {
+      var unused = allIds.filter(function (id) {
+        return usedList.indexOf(id) === -1 && drawn.indexOf(id) === -1 && excluded.indexOf(id) === -1;
+      });
+
+      if (unused.length === 0) {
+        // Deck exhausted! Reset persistent memory (keeping currently visible/drawn cards marked used)
+        usedList = drawn.slice();
+        unused = allIds.filter(function (id) {
+          return drawn.indexOf(id) === -1 && excluded.indexOf(id) === -1;
+        });
+        if (unused.length === 0) {
+          unused = allIds.filter(function (id) { return drawn.indexOf(id) === -1; });
+        }
+      }
+
+      var pool = shuffleArray(unused);
+      var need = count - drawn.length;
+      for (var i = 0; i < pool.length && drawn.length < count; i++) {
+        drawn.push(pool[i]);
+        uniquePush(usedList, pool[i]);
+        if (drawn.length >= need + (count - need)) break;
+      }
+      if (pool.length === 0) break;
+    }
+
+    if (kind === "task") {
+      usedDeck.taskIds = usedList;
+    } else {
+      usedDeck.defIds = usedList;
+    }
+    saveUsedDeck();
+    return drawn;
   }
 
   function createDefaultPlayers() {
@@ -188,35 +382,6 @@
         score: 0
       };
     });
-  }
-
-  function drawFromIds(queue, count, allIds, excludeIds) {
-    var excluded = excludeIds || [];
-    var pool = queue.slice();
-    var drawn = [];
-
-    while (drawn.length < count) {
-      if (pool.length === 0) {
-        var candidates = allIds.filter(function (id) {
-          return drawn.indexOf(id) === -1 && excluded.indexOf(id) === -1;
-        });
-        pool = shuffleArray(candidates.length > 0 ? candidates : allIds);
-      }
-      var nextId = pool.shift();
-      if (nextId && drawn.indexOf(nextId) === -1) {
-        drawn.push(nextId);
-      }
-    }
-
-    return { drawn: drawn, nextQueue: pool };
-  }
-
-  function buildCardMap(list) {
-    var map = {};
-    for (var i = 0; i < list.length; i++) {
-      map[list[i].id] = list[i];
-    }
-    return map;
   }
 
   function buildBoardSlots(defIds, defMap) {
@@ -235,6 +400,18 @@
     return slots;
   }
 
+  function resetSlots(slots) {
+    return slots.map(function (s) {
+      return {
+        slotIndex: s.slotIndex,
+        leftCard: s.leftCard,
+        rightCard: s.rightCard,
+        leftCount: null,
+        locked: false
+      };
+    });
+  }
+
   function createInitialState(language, customTasks, customDefs) {
     var lang = language === "en" ? "en" : "ru";
     var cTasks = customTasks || [];
@@ -244,16 +421,8 @@
     var taskMap = buildCardMap(allTasks);
     var defMap = buildCardMap(allDefs);
 
-    var shuffledTaskIds = shuffleArray(allTasks.map(function (t) { return t.id; }));
-    var shuffledDefIds = shuffleArray(allDefs.map(function (d) { return d.id; }));
-    var firstTaskId = shuffledTaskIds.shift() || DATA.BASE_TASK_CARDS[0].id;
-    var defDraw = drawFromIds(
-      shuffledDefIds,
-      10,
-      allDefs.map(function (d) { return d.id; }),
-      []
-    );
-
+    var firstTaskId = allTasks[0].id;
+    var firstDefIds = allDefs.slice(0, 10).map(function (d) { return d.id; });
     var players = createDefaultPlayers();
     var mode = "competitive";
 
@@ -272,34 +441,23 @@
       cardsUsedCount: 0,
       activeTaskCard: taskMap[firstTaskId] || DATA.BASE_TASK_CARDS[0],
       secretWordNumber: null,
-      boardSlots: buildBoardSlots(defDraw.drawn, defMap),
-      taskDeckIds: shuffledTaskIds,
-      definitionDeckIds: defDraw.nextQueue,
+      boardSlots: buildBoardSlots(firstDefIds, defMap),
       customTasks: cTasks,
       customDefinitions: cDefs,
       currentTurnDeltas: {},
       currentTurnTeamDelta: 0,
-      history: [],
-      soundEnabled: true
+      scoringMode: "auto",
+      autoGuessOrder: [],
+      autoNobodyGuessed: false,
+      autoCoopTalkSlot: null,
+      autoCoopMindSlots: [],
+      history: []
     };
-  }
-
-  function resetSlots(slots) {
-    return slots.map(function (s) {
-      return {
-        slotIndex: s.slotIndex,
-        leftCard: s.leftCard,
-        rightCard: s.rightCard,
-        leftCount: null,
-        locked: false
-      };
-    });
   }
 
   function hydrateCards(parsed) {
     var baseTaskMap = buildCardMap(DATA.BASE_TASK_CARDS);
     var baseDefMap = buildCardMap(DATA.BASE_DEFINITION_CARDS);
-
     parsed.language = parsed.language === "en" ? "en" : "ru";
     parsed.cardSide = parsed.cardSide === "B" ? "B" : "A";
     parsed.cardsUsedCount =
@@ -322,7 +480,17 @@
     parsed.customDefinitions = Array.isArray(parsed.customDefinitions) ? parsed.customDefinitions : [];
     parsed.currentTurnDeltas = parsed.currentTurnDeltas || {};
     parsed.currentTurnTeamDelta = typeof parsed.currentTurnTeamDelta === "number" ? parsed.currentTurnTeamDelta : 0;
+    parsed.scoringMode = parsed.scoringMode === "manual" ? "manual" : "auto";
+    parsed.autoGuessOrder = Array.isArray(parsed.autoGuessOrder) ? parsed.autoGuessOrder : [];
+    parsed.autoNobodyGuessed = Boolean(parsed.autoNobodyGuessed);
+    parsed.autoCoopTalkSlot = typeof parsed.autoCoopTalkSlot === "number" ? parsed.autoCoopTalkSlot : null;
+    parsed.autoCoopMindSlots = Array.isArray(parsed.autoCoopMindSlots) ? parsed.autoCoopMindSlots : [];
     parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
+    // Sync legacy soundEnabled into settings if present on first load
+    if (typeof parsed.soundEnabled === "boolean" && !localStorage.getItem(SETTINGS_KEY)) {
+      settings.soundEnabled = parsed.soundEnabled;
+      saveSettings();
+    }
     return parsed;
   }
 
@@ -350,80 +518,76 @@
   function loadStoredPage(key, allowed, fallback) {
     try {
       var saved = localStorage.getItem(key);
-      if (saved && allowed.indexOf(saved) !== -1) {
-        return saved;
-      }
+      if (saved && allowed.indexOf(saved) !== -1) return saved;
     } catch (e) {}
     return fallback;
   }
 
-  // ---------- Application Runtime State ----------
+  // ---------- Runtime State ----------
   var state = loadSavedState();
-  var activePage = loadStoredPage(PAGE_STORAGE_KEY, VALID_PAGES, "setup");
-  var previousPage = loadStoredPage(PREV_PAGE_STORAGE_KEY, NON_RULES_PAGES, "setup");
-  var lastPlayPage = loadStoredPage(LAST_PLAY_PAGE_STORAGE_KEY, PLAY_PAGES, "task");
+  var activePage = loadStoredPage(PAGE_KEY, VALID_PAGES, "home");
+  var lastPlayPage = loadStoredPage(LAST_PLAY_KEY, PLAY_PAGES, "handoff");
 
-  // Ephemeral UI state
+  // Guard invalid page state on boot
+  if (PLAY_PAGES.indexOf(activePage) !== -1 && (!state.gameStarted || state.gameFinished)) {
+    activePage = state.gameFinished ? "victory" : "home";
+  }
+  if (activePage === "victory" && !state.gameFinished) {
+    activePage = "home";
+  }
+
   var ui = {
-    exitModalOpen: false,
+    settingsOpen: false,
+    settingsTab: "general",
+    confirmType: null, // 'exit' | 'delete_match' | 'start_fresh' | 'manual_pick' | 'scoring_rules' | 'confirm_zero_turn' | 'reset_deck' | 'reinstall'
     iosModalOpen: false,
-    taskPeeking: false,
-    taskManualPickerOpen: false,
-    boardPeekSecret: false,
-    scoringWordRevealed: false,
-    scoringConfirmAdvance: false,
-    scoringRulesOpenMobile: false,
-    scoringHistoryOpenMobile: false,
-    rulesTab: "rules",
-    savedToast: null,
-    confirmReinstall: false,
+    taskHolding: false,
+    boardHolding: false,
+    revealOpened: false,
+    justLockedSlot: -1,
     reinstalling: false
   };
   var allowIntentionalReload = false;
 
-  // Screen Wake Lock manager (keeps mobile screen awake during active play screens)
+  // ---------- Screen Wake Lock Manager (Always Awake Setting) ----------
   var wakeLockSentinel = null;
-
-  function shouldKeepScreenAwake() {
-    return PLAY_PAGES.indexOf(activePage) !== -1 && !state.gameFinished;
-  }
+  var wakeLockSupported =
+    typeof navigator !== "undefined" &&
+    "wakeLock" in navigator &&
+    typeof navigator.wakeLock.request === "function";
 
   function releaseWakeLock() {
-    var sentinel = wakeLockSentinel;
+    var s = wakeLockSentinel;
     wakeLockSentinel = null;
-    if (sentinel) {
+    if (s) {
       try {
-        sentinel.release().catch(function () {});
+        s.release().catch(function () {});
       } catch (e) {}
     }
   }
 
   function syncWakeLock() {
-    if (!shouldKeepScreenAwake()) {
+    if (!settings.keepScreenAwake) {
       releaseWakeLock();
       return;
     }
     if (document.visibilityState !== "visible") return;
     if (wakeLockSentinel && !wakeLockSentinel.released) return;
-    if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+    if (!wakeLockSupported) return;
 
     navigator.wakeLock
       .request("screen")
       .then(function (sentinel) {
-        if (!shouldKeepScreenAwake()) {
+        if (!settings.keepScreenAwake) {
           sentinel.release().catch(function () {});
           return;
         }
         wakeLockSentinel = sentinel;
         sentinel.addEventListener("release", function () {
-          if (wakeLockSentinel === sentinel) {
-            wakeLockSentinel = null;
-          }
+          if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
         });
       })
-      .catch(function () {
-        // Ignore battery-saver / unsupported browser denials
-      });
+      .catch(function () {});
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -432,7 +596,7 @@
     }
   });
 
-  // PWA Install State
+  // ---------- PWA Install State ----------
   var pwa = {
     deferredPrompt: null,
     isInstalled:
@@ -443,18 +607,25 @@
       (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1)
   };
 
-  // DOM References
+  function canShowInstall() {
+    if (pwa.isInstalled) return false;
+    return Boolean(pwa.deferredPrompt) || pwa.isIOS;
+  }
+
+  // ---------- DOM References ----------
   var elLogoBtn = document.getElementById("logo-btn");
   var elBrandTitle = document.getElementById("brand-title");
   var elLangBtn = document.getElementById("lang-btn");
-  var elRulesBtn = document.getElementById("rules-btn");
-  var elContextStrip = document.getElementById("context-strip");
+  var elSettingsBtn = document.getElementById("settings-btn");
   var elMain = document.getElementById("main-content");
-  var elExitModal = document.getElementById("exit-modal");
-  var elExitModalCard = document.getElementById("exit-modal-card");
+  var elConfetti = document.getElementById("confetti-canvas");
+  var elSettingsModal = document.getElementById("settings-modal");
+  var elSettingsCard = document.getElementById("settings-modal-card");
+  var elConfirmModal = document.getElementById("confirm-modal");
+  var elConfirmCard = document.getElementById("confirm-modal-card");
   var elIosModal = document.getElementById("ios-modal");
-  var elIosModalCard = document.getElementById("ios-modal-card");
-  var elOfflineToast = document.getElementById("offline-toast");
+  var elIosCard = document.getElementById("ios-modal-card");
+  var elToast = document.getElementById("toast-bar");
 
   function saveState() {
     try {
@@ -464,9 +635,8 @@
 
   function savePage() {
     try {
-      localStorage.setItem(PAGE_STORAGE_KEY, activePage);
-      localStorage.setItem(PREV_PAGE_STORAGE_KEY, previousPage);
-      localStorage.setItem(LAST_PLAY_PAGE_STORAGE_KEY, lastPlayPage);
+      localStorage.setItem(PAGE_KEY, activePage);
+      localStorage.setItem(LAST_PLAY_KEY, lastPlayPage);
     } catch (e) {}
   }
 
@@ -474,38 +644,144 @@
     return DATA.getTranslations(state.language);
   }
 
-  function scrollToId(id, block) {
-    requestAnimationFrame(function () {
-      var target = document.getElementById(id);
-      if (target && target.scrollIntoView) {
-        target.scrollIntoView({ behavior: "smooth", block: block || "center" });
-      }
-    });
+  // ---------- Toast Notification ----------
+  var toastTimer = null;
+  var activeToastMsg = null;
+
+  function showToast(msg, duration) {
+    activeToastMsg = msg;
+    renderToast();
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      activeToastMsg = null;
+      renderToast();
+    }, duration || 2500);
   }
 
-  function setPage(nextPage, skipScroll) {
-    if (activePage !== "rules" && nextPage === "rules") {
-      previousPage = activePage;
+  function renderToast() {
+    var t = getT();
+    if (activeToastMsg) {
+      elToast.textContent = activeToastMsg;
+      elToast.classList.remove("hidden");
+    } else if (!navigator.onLine) {
+      elToast.textContent = t.offlineReadyText;
+      elToast.classList.remove("hidden");
+    } else {
+      elToast.classList.add("hidden");
     }
+  }
+
+  // ---------- Victory Confetti Physics Engine ----------
+  var confettiRaf = null;
+  var confettiParticles = [];
+
+  function stopConfetti() {
+    if (confettiRaf) {
+      cancelAnimationFrame(confettiRaf);
+      confettiRaf = null;
+    }
+    confettiParticles = [];
+    elConfetti.classList.add("hidden");
+  }
+
+  function spawnConfettiBurst(width, height, count) {
+    var colors = ["#F5BF2B", "#E1357E", "#2563EB", "#10B981", "#FFFFFF", "#FF85B3"];
+    for (var i = 0; i < count; i++) {
+      var angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+      var speed = 6 + Math.random() * 10;
+      confettiParticles.push({
+        x: width * (0.2 + Math.random() * 0.6),
+        y: height * (0.25 + Math.random() * 0.2),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2,
+        w: 7 + Math.random() * 7,
+        h: 4 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.24,
+        color: colors[i % colors.length],
+        alpha: 1,
+        life: 0,
+        maxLife: 110 + Math.random() * 70
+      });
+    }
+  }
+
+  function startConfetti() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    stopConfetti();
+    var ctx = elConfetti.getContext("2d");
+    if (!ctx) return;
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    elConfetti.width = Math.round(width * dpr);
+    elConfetti.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    elConfetti.classList.remove("hidden");
+
+    spawnConfettiBurst(width, height, 75);
+    setTimeout(function () {
+      if (activePage === "victory") {
+        spawnConfettiBurst(window.innerWidth, window.innerHeight, 55);
+      }
+    }, 450);
+
+    function step() {
+      ctx.clearRect(0, 0, width, height);
+      var alive = 0;
+      for (var i = 0; i < confettiParticles.length; i++) {
+        var p = confettiParticles[i];
+        p.life++;
+        if (p.life > p.maxLife) continue;
+        alive++;
+        p.vy += 0.22;
+        p.vx *= 0.99;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        p.alpha = p.life > p.maxLife * 0.72 ? Math.max(0, 1 - (p.life - p.maxLife * 0.72) / (p.maxLife * 0.28)) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive > 0 && activePage === "victory") {
+        confettiRaf = requestAnimationFrame(step);
+      } else {
+        stopConfetti();
+      }
+    }
+
+    confettiRaf = requestAnimationFrame(step);
+  }
+
+  // ---------- Navigation ----------
+  function setPage(nextPage) {
+    cancelHold();
+    ui.taskHolding = false;
+    ui.boardHolding = false;
+    ui.justLockedSlot = -1;
+
     if (PLAY_PAGES.indexOf(nextPage) !== -1) {
       lastPlayPage = nextPage;
     }
-    if (nextPage !== "scoring") {
-      ui.scoringConfirmAdvance = false;
+    if (nextPage !== "victory") {
+      stopConfetti();
     }
+
     activePage = nextPage;
     savePage();
-    syncWakeLock();
     renderAll();
-    if (nextPage === "board") {
-      var activeSlotIdx = findActiveSlotIndex();
-      if (activeSlotIdx > 0) {
-        scrollToId("board-slot-" + activeSlotIdx, "center");
-      } else if (!skipScroll) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    } else if (!skipScroll) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (nextPage === "victory") {
+      startConfetti();
     }
   }
 
@@ -520,30 +796,20 @@
     return val > 0 ? "+" + val : String(val);
   }
 
-  // ---------- Game Actions ----------
+  function hasActiveMatch() {
+    return Boolean(state.gameStarted && !state.gameFinished);
+  }
+
+  // ---------- Core Game Actions ----------
   function toggleLanguage() {
+    triggerVibrate(8);
     state.language = state.language === "ru" ? "en" : "ru";
     saveState();
     renderAll();
   }
 
-  function toggleRulesPage() {
-    if (activePage === "rules") {
-      setPage(previousPage === "rules" ? "setup" : previousPage);
-    } else {
-      previousPage = activePage;
-      setPage("rules");
-    }
-  }
-
-  function toggleSound() {
-    state.soundEnabled = !state.soundEnabled;
-    saveState();
-    renderContextStrip();
-  }
-
   function setMode(mode) {
-    if (state.gameStarted && !state.gameFinished) return;
+    triggerVibrate(10);
     state.mode = mode;
     if (mode === "competitive" && state.players.length < 3) {
       var prefix = state.language === "en" ? "Player" : "Игрок";
@@ -556,16 +822,14 @@
     }
     state.totalRounds = DATA.getRoundsForGame(state.mode, state.players.length);
     saveState();
-    renderAll();
+    renderMain();
   }
 
   function addPlayer() {
-    if (state.gameStarted && !state.gameFinished) return;
     if (state.players.length >= 8) return;
+    triggerVibrate(10);
     var used = {};
-    for (var i = 0; i < state.players.length; i++) {
-      used[state.players[i].color] = true;
-    }
+    for (var i = 0; i < state.players.length; i++) used[state.players[i].color] = true;
     var nextColor = DATA.PLAYER_COLORS[state.players.length % DATA.PLAYER_COLORS.length].hex;
     for (var c = 0; c < DATA.PLAYER_COLORS.length; c++) {
       if (!used[DATA.PLAYER_COLORS[c].hex]) {
@@ -574,32 +838,32 @@
       }
     }
     var prefix = state.language === "en" ? "Player" : "Игрок";
-    var newId = "player-" + Date.now() + "-" + state.players.length;
     state.players.push({
-      id: newId,
+      id: "player-" + Date.now() + "-" + state.players.length,
       name: prefix + " " + (state.players.length + 1),
       color: nextColor,
       score: 0
     });
     state.totalRounds = DATA.getRoundsForGame(state.mode, state.players.length);
     saveState();
-    renderAll();
-    scrollToId("setup-players-end", "center");
+    renderMain();
+    var listEl = document.getElementById("players-list-scroll");
+    if (listEl) listEl.scrollTop = listEl.scrollHeight;
   }
 
   function removePlayer(id) {
-    if (state.gameStarted && !state.gameFinished) return;
     var minPlayers = state.mode === "competitive" ? 3 : 2;
     if (state.players.length <= minPlayers) return;
+    triggerVibrate(8);
     state.players = state.players.filter(function (p) { return p.id !== id; });
     state.presenterIndex = state.presenterIndex % state.players.length;
-    delete state.currentTurnDeltas[id];
     state.totalRounds = DATA.getRoundsForGame(state.mode, state.players.length);
     saveState();
-    renderAll();
+    renderMain();
   }
 
   function cyclePlayerColor(id) {
+    triggerVibrate(8);
     for (var i = 0; i < state.players.length; i++) {
       if (state.players[i].id === id) {
         var idx = -1;
@@ -614,7 +878,7 @@
       }
     }
     saveState();
-    renderAll();
+    renderMain();
   }
 
   function startNewGame() {
@@ -623,11 +887,14 @@
     var taskMap = buildCardMap(allTasks);
     var defMap = buildCardMap(allDefs);
 
-    var shuffledTaskIds = shuffleArray(allTasks.map(function (t) { return t.id; }));
-    var shuffledDefIds = shuffleArray(allDefs.map(function (d) { return d.id; }));
-    var firstTaskId = shuffledTaskIds.shift() || DATA.BASE_TASK_CARDS[0].id;
-    var defDraw = drawFromIds(
-      shuffledDefIds,
+    var taskDrawn = drawFreshCards(
+      "task",
+      1,
+      allTasks.map(function (t) { return t.id; }),
+      []
+    );
+    var defDrawn = drawFreshCards(
+      "def",
       10,
       allDefs.map(function (d) { return d.id; }),
       []
@@ -652,27 +919,24 @@
     state.presenterIndex = 0;
     state.cardSide = "A";
     state.cardsUsedCount = 0;
-    state.activeTaskCard = taskMap[firstTaskId] || DATA.BASE_TASK_CARDS[0];
+    state.activeTaskCard = taskMap[taskDrawn[0]] || DATA.BASE_TASK_CARDS[0];
     state.secretWordNumber = null;
-    state.boardSlots = buildBoardSlots(defDraw.drawn, defMap);
-    state.taskDeckIds = shuffledTaskIds;
-    state.definitionDeckIds = defDraw.nextQueue;
+    state.boardSlots = buildBoardSlots(defDrawn, defMap);
     state.currentTurnDeltas = {};
     state.currentTurnTeamDelta = 0;
+    state.autoGuessOrder = [];
+    state.autoNobodyGuessed = false;
+    state.autoCoopTalkSlot = null;
+    state.autoCoopMindSlots = [];
     state.history = [];
+    ui.revealOpened = false;
 
-    ui.taskPeeking = false;
-    ui.taskManualPickerOpen = false;
-    ui.boardPeekSecret = false;
-    ui.scoringWordRevealed = false;
-    ui.scoringConfirmAdvance = false;
-
-    playCardFlip(state.soundEnabled);
+    playCardFlip();
     saveState();
-    setPage("task");
+    setPage("handoff");
   }
 
-  function resetMatch() {
+  function deleteSavedMatch(goHome) {
     state.players = state.players.map(function (p) {
       return { id: p.id, name: p.name, color: p.color, score: 0 };
     });
@@ -689,78 +953,68 @@
     state.boardSlots = resetSlots(state.boardSlots);
     state.currentTurnDeltas = {};
     state.currentTurnTeamDelta = 0;
+    state.autoGuessOrder = [];
+    state.autoNobodyGuessed = false;
+    state.autoCoopTalkSlot = null;
+    state.autoCoopMindSlots = [];
     state.history = [];
-
-    ui.taskPeeking = false;
-    ui.taskManualPickerOpen = false;
-    ui.boardPeekSecret = false;
-    ui.scoringWordRevealed = false;
-    ui.scoringConfirmAdvance = false;
-    lastPlayPage = "task";
+    ui.revealOpened = false;
+    lastPlayPage = "handoff";
 
     saveState();
     savePage();
-    syncWakeLock();
-    renderAll();
-  }
-
-  function exitToSetup(resetProgress) {
-    ui.exitModalOpen = false;
-    if (resetProgress) {
-      resetMatch();
+    if (goHome) {
+      setPage("home");
     }
-    setPage("setup");
   }
 
   function drawNewTaskCard() {
     var allTasks = state.customTasks.concat(DATA.BASE_TASK_CARDS);
     var taskMap = buildCardMap(allTasks);
-    var res = drawFromIds(
-      state.taskDeckIds,
+    var drawn = drawFreshCards(
+      "task",
       1,
       allTasks.map(function (t) { return t.id; }),
       [state.activeTaskCard.id]
     );
-    state.activeTaskCard = taskMap[res.drawn[0]] || DATA.BASE_TASK_CARDS[0];
-    state.taskDeckIds = res.nextQueue;
+    state.activeTaskCard = taskMap[drawn[0]] || DATA.BASE_TASK_CARDS[0];
     state.secretWordNumber = null;
     state.boardSlots = resetSlots(state.boardSlots);
-    ui.taskPeeking = false;
-    ui.boardPeekSecret = false;
-    playCardFlip(state.soundEnabled);
+    ui.revealOpened = false;
+    playCardFlip();
     saveState();
-    renderAll();
+    renderMain();
   }
 
   function flipCardsSide() {
     state.cardSide = state.cardSide === "A" ? "B" : "A";
     state.secretWordNumber = null;
     state.boardSlots = resetSlots(state.boardSlots);
-    ui.taskPeeking = false;
-    ui.boardPeekSecret = false;
-    playCardFlip(state.soundEnabled);
+    ui.revealOpened = false;
+    playCardFlip();
     saveState();
-    renderAll();
+    renderMain();
   }
 
   function drawRandomSecretWord() {
-    state.secretWordNumber = Math.floor(Math.random() * 5) + 1;
-    ui.taskPeeking = true;
-    ui.taskManualPickerOpen = false;
-    playDiscClick(state.soundEnabled);
+    var prev = state.secretWordNumber;
+    var next = Math.floor(Math.random() * 5) + 1;
+    if (prev !== null && next === prev) {
+      next = (next % 5) + 1;
+    }
+    state.secretWordNumber = next;
+    ui.revealOpened = false;
+    playLockSnap();
     saveState();
-    renderAll();
-    scrollToId("task-secret-section", "center");
+    renderMain();
   }
 
-  function setManualSecretWord(num) {
+  function selectSecretWord(num) {
     state.secretWordNumber = num;
-    ui.taskPeeking = false;
-    ui.taskManualPickerOpen = false;
-    playDiscClick(state.soundEnabled);
+    ui.revealOpened = false;
+    playLockSnap();
     saveState();
-    renderAll();
-    scrollToId("task-next-btn", "center");
+    renderMain();
   }
 
   function setSlotDiscSplit(slotIndex, leftCount) {
@@ -768,40 +1022,37 @@
     if (!slot || slot.locked) return;
     if (slot.leftCount === leftCount) return;
     slot.leftCount = leftCount;
-    playDiscClick(state.soundEnabled);
+    playDiscClick();
     saveState();
-    renderBoardSlotOnly(slotIndex);
+    updateBoardActiveSlotDOM(slotIndex);
   }
 
-  function lockSlotAndScroll(slotIndex) {
-    var slot = state.boardSlots[slotIndex];
-    if (!slot || slot.locked || slot.leftCount === null) return;
+  function lockActiveSlot() {
+    var idx = findActiveSlotIndex();
+    if (idx === -1) return;
+    var slot = state.boardSlots[idx];
+    if (!slot || slot.leftCount === null) return;
     slot.locked = true;
-    playDiscClick(state.soundEnabled);
-    vibrateLock();
+    ui.justLockedSlot = idx;
+    playLockSnap();
     saveState();
     renderMain();
-    if (slotIndex < 4) {
-      scrollToId("board-slot-" + (slotIndex + 1), "center");
-    } else {
-      scrollToId("board-scoring-cta", "center");
-    }
   }
 
   function unlockLastSlot() {
-    var lastLockedIndex = -1;
+    var lastIdx = -1;
     for (var i = state.boardSlots.length - 1; i >= 0; i--) {
       if (state.boardSlots[i].locked) {
-        lastLockedIndex = i;
+        lastIdx = i;
         break;
       }
     }
-    if (lastLockedIndex === -1) return;
-    state.boardSlots[lastLockedIndex].locked = false;
-    vibrateTap(10);
+    if (lastIdx === -1) return;
+    state.boardSlots[lastIdx].locked = false;
+    ui.justLockedSlot = -1;
+    triggerVibrate(10);
     saveState();
     renderMain();
-    scrollToId("board-slot-" + lastLockedIndex, "center");
   }
 
   function adjustPlayerTurnScore(playerId, delta) {
@@ -813,10 +1064,9 @@
         if (actualDelta === 0) return;
         p.score = nextScore;
         state.currentTurnDeltas[playerId] = (state.currentTurnDeltas[playerId] || 0) + actualDelta;
-        ui.scoringConfirmAdvance = false;
-        playDiscClick(state.soundEnabled);
+        playDiscClick();
         saveState();
-        renderAll();
+        renderMain();
         return;
       }
     }
@@ -828,14 +1078,14 @@
     if (actualDelta === 0) return;
     state.teamScore = nextScore;
     state.currentTurnTeamDelta += actualDelta;
-    ui.scoringConfirmAdvance = false;
-    playDiscClick(state.soundEnabled);
+    playDiscClick();
     saveState();
-    renderAll();
+    renderMain();
   }
 
-  function resetCurrentTurnDeltas() {
-    playCardFlip(state.soundEnabled);
+  var COOP_TALK_SLOTS = [6, 4, 2, 1, 0];
+
+  function revertTurnDeltasToBaseline() {
     if (state.mode === "competitive") {
       for (var i = 0; i < state.players.length; i++) {
         var p = state.players[i];
@@ -847,8 +1097,152 @@
       state.teamScore = Math.max(0, state.teamScore - state.currentTurnTeamDelta);
       state.currentTurnTeamDelta = 0;
     }
+  }
+
+  function applyAutoScoringToState() {
+    revertTurnDeltasToBaseline();
+
+    if (state.mode === "competitive") {
+      var bonuses = DATA.getYellowBoardBonuses(state.players.length);
+      var presenter = state.players[state.presenterIndex];
+      var guesserCount = Math.max(1, state.players.length - 1);
+      var newDeltas = {};
+
+      // Clean order against valid non-presenter player IDs
+      var validOrder = [];
+      for (var o = 0; o < state.autoGuessOrder.length; o++) {
+        var gid = state.autoGuessOrder[o];
+        if (presenter && gid === presenter.id) continue;
+        var exists = state.players.some(function (pl) { return pl.id === gid; });
+        if (exists && validOrder.indexOf(gid) === -1) validOrder.push(gid);
+      }
+      state.autoGuessOrder = validOrder;
+
+      for (var i = 0; i < validOrder.length; i++) {
+        var bonus = bonuses[Math.min(i, bonuses.length - 1)];
+        newDeltas[validOrder[i]] = bonus;
+      }
+
+      if (presenter) {
+        if (validOrder.length > 0) {
+          newDeltas[presenter.id] = validOrder.length + (validOrder.length >= guesserCount ? 1 : 0);
+        } else if (state.autoNobodyGuessed) {
+          newDeltas[presenter.id] = -1;
+        }
+      }
+
+      for (var k = 0; k < state.players.length; k++) {
+        var pl = state.players[k];
+        var want = newDeltas[pl.id] || 0;
+        if (want !== 0) {
+          var nextScore = Math.max(0, pl.score + want);
+          var actual = nextScore - pl.score;
+          pl.score = nextScore;
+          if (actual !== 0) {
+            state.currentTurnDeltas[pl.id] = actual;
+          }
+        }
+      }
+    } else if (state.mode === "coop_talk") {
+      var deltaTalk =
+        state.autoCoopTalkSlot !== null && COOP_TALK_SLOTS[state.autoCoopTalkSlot] !== undefined
+          ? COOP_TALK_SLOTS[state.autoCoopTalkSlot]
+          : 0;
+      state.teamScore = Math.max(0, state.teamScore + deltaTalk);
+      state.currentTurnTeamDelta = deltaTalk;
+    } else {
+      var mindBonuses = DATA.getYellowBoardBonuses(state.players.length);
+      var sumMind = 0;
+      for (var m = 0; m < state.autoCoopMindSlots.length; m++) {
+        var idx = state.autoCoopMindSlots[m];
+        if (idx >= 0 && idx < mindBonuses.length) {
+          sumMind += mindBonuses[idx];
+        }
+      }
+      state.teamScore = Math.max(0, state.teamScore + sumMind);
+      state.currentTurnTeamDelta = sumMind;
+    }
+  }
+
+  function setScoringMode(mode) {
+    if (mode !== "auto" && mode !== "manual") return;
+    if (state.scoringMode === mode) return;
+    triggerVibrate(8);
+    state.scoringMode = mode;
+    if (mode === "auto") {
+      applyAutoScoringToState();
+    }
     saveState();
-    renderAll();
+    renderMain();
+  }
+
+  function toggleAutoGuesser(playerId) {
+    var presenter = state.players[state.presenterIndex];
+    if (presenter && presenter.id === playerId) return;
+    state.autoNobodyGuessed = false;
+    var idx = state.autoGuessOrder.indexOf(playerId);
+    if (idx === -1) {
+      state.autoGuessOrder.push(playerId);
+      playLockSnap();
+    } else {
+      state.autoGuessOrder.splice(idx, 1);
+      playDiscClick();
+    }
+    applyAutoScoringToState();
+    saveState();
+    renderMain();
+  }
+
+  function toggleAutoNobody() {
+    if (state.mode === "competitive") {
+      state.autoNobodyGuessed = !state.autoNobodyGuessed;
+      if (state.autoNobodyGuessed) {
+        state.autoGuessOrder = [];
+      }
+    } else if (state.mode === "coop_mind") {
+      state.autoNobodyGuessed = !state.autoNobodyGuessed;
+      if (state.autoNobodyGuessed) {
+        state.autoCoopMindSlots = [];
+      }
+    }
+    playDiscClick();
+    applyAutoScoringToState();
+    saveState();
+    renderMain();
+  }
+
+  function selectAutoTalkSlot(slotIdx) {
+    state.autoCoopTalkSlot = state.autoCoopTalkSlot === slotIdx ? null : slotIdx;
+    playLockSnap();
+    applyAutoScoringToState();
+    saveState();
+    renderMain();
+  }
+
+  function toggleAutoMindSlot(slotIdx) {
+    state.autoNobodyGuessed = false;
+    var idx = state.autoCoopMindSlots.indexOf(slotIdx);
+    if (idx === -1) {
+      state.autoCoopMindSlots.push(slotIdx);
+      playLockSnap();
+    } else {
+      state.autoCoopMindSlots.splice(idx, 1);
+      playDiscClick();
+    }
+    applyAutoScoringToState();
+    saveState();
+    renderMain();
+  }
+
+  function resetCurrentTurnDeltas() {
+    playCardFlip();
+    revertTurnDeltasToBaseline();
+    state.autoGuessOrder = [];
+    state.autoNobodyGuessed = false;
+    state.autoCoopTalkSlot = null;
+    state.autoCoopMindSlots = [];
+    saveState();
+    renderMain();
   }
 
   function completeTurnAndAdvance() {
@@ -863,9 +1257,7 @@
     if (state.mode === "competitive") {
       var sum = 0;
       var keys = Object.keys(state.currentTurnDeltas);
-      for (var k = 0; k < keys.length; k++) {
-        sum += state.currentTurnDeltas[keys[k]] || 0;
-      }
+      for (var k = 0; k < keys.length; k++) sum += state.currentTurnDeltas[keys[k]] || 0;
       pointsSummary = (sum > 0 ? "+" : "") + sum;
     } else {
       pointsSummary = (state.currentTurnTeamDelta > 0 ? "+" : "") + state.currentTurnTeamDelta;
@@ -876,26 +1268,24 @@
       roundNumber: state.currentRound,
       presenterName: presenter ? presenter.name : "—",
       secretWord: secretWord,
-      secretWordNumber: state.secretWordNumber,
       cardSide: state.cardSide,
       pointsSummary: pointsSummary
     });
 
-    ui.scoringWordRevealed = false;
-    ui.scoringConfirmAdvance = false;
-    ui.boardPeekSecret = false;
-    ui.taskPeeking = false;
-
+    ui.revealOpened = false;
+    state.autoGuessOrder = [];
+    state.autoNobodyGuessed = false;
+    state.autoCoopTalkSlot = null;
+    state.autoCoopMindSlots = [];
     var totalTurns = state.totalRounds * state.players.length;
+
     if (state.currentTurnInGame >= totalTurns) {
       state.currentTurnDeltas = {};
       state.currentTurnTeamDelta = 0;
       state.gameFinished = true;
-      playScoreChime(state.soundEnabled, true);
       saveState();
-      syncWakeLock();
-      renderAll();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      playVictoryFanfare();
+      setPage("victory");
       return;
     }
 
@@ -919,8 +1309,8 @@
       var taskMap = buildCardMap(allTasks);
       var defMap = buildCardMap(allDefs);
 
-      var taskDraw = drawFromIds(
-        state.taskDeckIds,
+      var taskDrawn = drawFreshCards(
+        "task",
         1,
         allTasks.map(function (t) { return t.id; }),
         [state.activeTaskCard.id]
@@ -930,8 +1320,8 @@
         currentDefIds.push(state.boardSlots[i].leftCard.id);
         currentDefIds.push(state.boardSlots[i].rightCard.id);
       }
-      var defDraw = drawFromIds(
-        state.definitionDeckIds,
+      var defDrawn = drawFreshCards(
+        "def",
         10,
         allDefs.map(function (d) { return d.id; }),
         currentDefIds
@@ -942,18 +1332,24 @@
       state.presenterIndex = nextPresenterIndex;
       state.cardSide = "A";
       state.cardsUsedCount = 0;
-      state.activeTaskCard = taskMap[taskDraw.drawn[0]] || DATA.BASE_TASK_CARDS[0];
-      state.taskDeckIds = taskDraw.nextQueue;
+      state.activeTaskCard = taskMap[taskDrawn[0]] || DATA.BASE_TASK_CARDS[0];
       state.secretWordNumber = null;
-      state.boardSlots = buildBoardSlots(defDraw.drawn, defMap);
-      state.definitionDeckIds = defDraw.nextQueue;
+      state.boardSlots = buildBoardSlots(defDrawn, defMap);
       state.currentTurnDeltas = {};
       state.currentTurnTeamDelta = 0;
     }
 
-    playCardFlip(state.soundEnabled);
+    playCardFlip();
     saveState();
-    setPage("task");
+    setPage("handoff");
+  }
+
+  function resetDeckMemory() {
+    usedDeck = { taskIds: [], defIds: [] };
+    saveUsedDeck();
+    playCardFlip();
+    showToast(getT().deckResetToast);
+    renderModals();
   }
 
   function addCustomDefinitionCard(sideA, sideB) {
@@ -964,10 +1360,9 @@
       isCustom: true
     };
     state.customDefinitions.unshift(card);
-    state.definitionDeckIds.unshift(card.id);
     saveState();
-    showSavedToast(getT().defSavedToast);
-    renderMain();
+    showToast(getT().defSavedToast);
+    renderSettingsModal();
   }
 
   function addCustomTaskCard(sideA, sideB) {
@@ -978,47 +1373,41 @@
       isCustom: true
     };
     state.customTasks.unshift(card);
-    state.taskDeckIds.unshift(card.id);
     saveState();
-    showSavedToast(getT().taskSavedToast);
-    renderMain();
+    showToast(getT().taskSavedToast);
+    renderSettingsModal();
   }
 
   function deleteCustomCard(type, id) {
     if (type === "task") {
       state.customTasks = state.customTasks.filter(function (c) { return c.id !== id; });
-      state.taskDeckIds = state.taskDeckIds.filter(function (cid) { return cid !== id; });
+      usedDeck.taskIds = usedDeck.taskIds.filter(function (cid) { return cid !== id; });
     } else {
       state.customDefinitions = state.customDefinitions.filter(function (c) { return c.id !== id; });
-      state.definitionDeckIds = state.definitionDeckIds.filter(function (cid) { return cid !== id; });
+      usedDeck.defIds = usedDeck.defIds.filter(function (cid) { return cid !== id; });
     }
     saveState();
-    renderMain();
-  }
-
-  var toastTimer = null;
-  function showSavedToast(msg) {
-    ui.savedToast = msg;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      ui.savedToast = null;
-      if (activePage === "rules" && ui.rulesTab === "decks") {
-        renderMain();
-      }
-    }, 2600);
+    saveUsedDeck();
+    renderSettingsModal();
   }
 
   // ---------- Safe App Reinstall (Preserves Saves & Other GitHub Pages Apps) ----------
   function reinstallApp() {
     if (!navigator.onLine) {
-      ui.confirmReinstall = false;
-      renderMain();
+      ui.confirmType = null;
+      renderModals();
       return;
     }
-    vibrateLock();
+    triggerVibrate([16, 26, 20]);
     ui.reinstalling = true;
     allowIntentionalReload = true;
-    renderMain();
+    renderModals();
+
+    // Flush latest state before reload so zero data can ever be lost
+    saveState();
+    savePage();
+    saveSettings();
+    saveUsedDeck();
 
     var tasks = [];
     try {
@@ -1039,12 +1428,8 @@
             .then(function (keys) {
               return Promise.all(
                 keys
-                  .filter(function (k) {
-                    return k.indexOf("teploe-s-myagkim-vanilka-") === 0;
-                  })
-                  .map(function (k) {
-                    return caches.delete(k);
-                  })
+                  .filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0; })
+                  .map(function (k) { return caches.delete(k); })
               );
             })
             .catch(function () {})
@@ -1057,18 +1442,13 @@
     });
   }
 
-  // ---------- PWA Install Helpers ----------
-  function canShowInstallButton() {
-    if (pwa.isInstalled) return false;
-    return Boolean(pwa.deferredPrompt) || pwa.isIOS;
-  }
-
+  // ---------- PWA Install Trigger ----------
   function triggerInstall() {
     if (pwa.deferredPrompt) {
-      var promptEvent = pwa.deferredPrompt;
+      var ev = pwa.deferredPrompt;
       pwa.deferredPrompt = null;
-      promptEvent.prompt();
-      promptEvent.userChoice
+      ev.prompt();
+      ev.userChoice
         .then(function (choice) {
           if (choice && choice.outcome === "accepted") {
             pwa.isInstalled = true;
@@ -1079,25 +1459,136 @@
           renderAll();
         });
     } else if (pwa.isIOS) {
-      ui.exitModalOpen = false;
+      ui.settingsOpen = false;
+      ui.confirmType = null;
       ui.iosModalOpen = true;
       renderModals();
     }
   }
 
-  function renderInstallBtnHtml(fullWidth) {
-    if (!canShowInstallButton()) return "";
-    var t = getT();
-    var label = pwa.deferredPrompt ? t.installAppBtn : t.installIOSBtn;
-    var cls = fullWidth ? "btn btn-navy btn-full" : "btn btn-navy";
-    return (
-      '<button type="button" class="' + cls + '" data-action="pwa-install" style="min-height:42px;padding:8px 14px;font-size:12px;">' +
-      ICONS.download +
-      "<span>" + escapeHtml(label) + "</span></button>"
-    );
+  // ---------- Hold-to-Confirm / Hold-to-Reveal Engine ----------
+  var holdState = {
+    active: false,
+    mode: null, // 'handoff_confirm' | 'pick_word' | 'board_peek' | 'board_reveal' | 'reveal_open'
+    el: null,
+    rafId: null,
+    startTime: 0,
+    duration: 0,
+    triggered: false
+  };
+
+  function cancelHold(fromRelease) {
+    if (!holdState.active) return;
+    if (holdState.rafId) cancelAnimationFrame(holdState.rafId);
+
+    var mode = holdState.mode;
+    var el = holdState.el;
+    var wasTriggered = holdState.triggered;
+    var elapsed = performance.now() - holdState.startTime;
+
+    holdState.active = false;
+    holdState.mode = null;
+    holdState.el = null;
+    holdState.rafId = null;
+    holdState.triggered = false;
+
+    if (el) {
+      el.classList.remove("is-holding");
+      var fill = el.querySelector(".hold-btn-fill");
+      if (fill) fill.style.transform = "scaleX(0)";
+    }
+
+    if (mode === "board_peek" && ui.boardHolding) {
+      ui.boardHolding = false;
+      updateBoardPeekVisual(false);
+    } else if (fromRelease && !wasTriggered && mode === "pick_word" && elapsed < 380 && el) {
+      var tappedNum = Number(el.getAttribute("data-task-word-num"));
+      if (tappedNum && tappedNum !== state.secretWordNumber) {
+        showToast(getT().holdWordShorterToast, 1800);
+      }
+    }
   }
 
-  // ---------- Render Header, Context Strip, Modals, Offline Toast ----------
+  function updateBoardPeekVisual(revealed) {
+    var items = elMain.querySelectorAll("[data-board-word-num]");
+    for (var i = 0; i < items.length; i++) {
+      var num = Number(items[i].getAttribute("data-board-word-num"));
+      if (revealed && num === state.secretWordNumber) {
+        items[i].classList.add("is-secret-lit");
+      } else {
+        items[i].classList.remove("is-secret-lit");
+      }
+    }
+  }
+
+  function startHold(el, mode) {
+    cancelHold(false);
+    holdState.active = true;
+    holdState.mode = mode;
+    holdState.el = el;
+    holdState.startTime = performance.now();
+    if (mode === "board_peek") holdState.duration = 200;
+    else if (mode === "pick_word") holdState.duration = 420;
+    else if (mode === "handoff_confirm") holdState.duration = 550;
+    else holdState.duration = 620; // 'board_reveal' | 'reveal_open'
+    holdState.triggered = false;
+
+    el.classList.add("is-holding");
+    triggerVibrate(8);
+
+    var fill = el.querySelector(".hold-btn-fill");
+
+    function tick(now) {
+      if (!holdState.active) return;
+      var elapsed = now - holdState.startTime;
+      var ratio = Math.min(1, elapsed / holdState.duration);
+      if (fill) {
+        fill.style.transform = "scaleX(" + ratio.toFixed(3) + ")";
+      }
+
+      if (ratio >= 1 && !holdState.triggered) {
+        holdState.triggered = true;
+        if (mode === "handoff_confirm") {
+          cancelHold(false);
+          playLockSnap();
+          setPage("task");
+          return;
+        } else if (mode === "pick_word") {
+          var wordNum = Number(el.getAttribute("data-task-word-num"));
+          cancelHold(false);
+          if (wordNum >= 1 && wordNum <= 5) {
+            selectSecretWord(wordNum);
+          }
+          return;
+        } else if (mode === "board_peek") {
+          ui.boardHolding = true;
+          triggerVibrate(14);
+          updateBoardPeekVisual(true);
+        } else if (mode === "board_reveal") {
+          cancelHold(false);
+          ui.revealOpened = true;
+          playRevealChime();
+          setPage("reveal");
+          return;
+        } else if (mode === "reveal_open") {
+          cancelHold(false);
+          ui.revealOpened = true;
+          playRevealChime();
+          renderMain();
+          return;
+        }
+        return;
+      }
+
+      if (!holdState.triggered) {
+        holdState.rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    holdState.rafId = requestAnimationFrame(tick);
+  }
+
+  // ---------- Render Header ----------
   function renderHeader() {
     var t = getT();
     document.documentElement.lang = state.language;
@@ -1107,1006 +1598,921 @@
         : "Тёплое с мягким — Цифровой планшет";
 
     elBrandTitle.textContent = t.brand;
+    elLogoBtn.setAttribute("aria-label", t.brand);
     elLangBtn.textContent = state.language === "ru" ? "RU" : "EN";
     elLangBtn.setAttribute(
       "aria-label",
       state.language === "ru" ? "Switch to English" : "Переключить на русский"
     );
-
-    var isOnRules = activePage === "rules";
-    elRulesBtn.className = "btn-rules" + (isOnRules ? " is-active" : "");
-    elRulesBtn.innerHTML = ICONS.book + "<span>" + escapeHtml(isOnRules ? t.backToGameBtn : t.rulesBtn) + "</span>";
+    elSettingsBtn.setAttribute("aria-label", t.settingsTitle);
   }
 
-  function renderContextStrip() {
+  // ---------- Screen 1: Home ----------
+  function renderHomeScreen() {
     var t = getT();
-    var show = activePage !== "setup" && activePage !== "rules";
-    if (!show) {
-      elContextStrip.classList.add("hidden");
-      elContextStrip.innerHTML = "";
-      return;
-    }
-
+    var totalTasks = DATA.BASE_TASK_CARDS.length + state.customTasks.length;
+    var totalDefs = DATA.BASE_DEFINITION_CARDS.length + state.customDefinitions.length;
+    var active = hasActiveMatch();
     var presenter = state.players[state.presenterIndex];
     var totalTurns = state.totalRounds * state.players.length;
-    var sideText = state.cardSide === "A" ? t.sideA : t.sideB;
 
-    var teamPart =
-      state.mode !== "competitive"
-        ? '<span class="mono" style="font-weight:700;color:#2563eb;">' +
-          escapeHtml(t.teamScore) +
-          ": " +
-          state.teamScore +
-          "</span>"
-        : "";
+    var activeCardHtml = "";
+    if (active) {
+      activeCardHtml =
+        '<div class="saved-match-card">' +
+        '  <div class="saved-match-top">' +
+        '    <div style="min-width:0;">' +
+        '      <div class="saved-match-kicker">' + escapeHtml(t.activeGameLabel) + "</div>" +
+        '      <div class="saved-match-title">' + escapeHtml(t.modes[state.mode].title) + "</div>" +
+        '      <div class="muted-text tabular" style="margin-top:3px;">' +
+        escapeHtml(t.turn) + " " + state.currentTurnInGame + "/" + totalTurns + " · " +
+        escapeHtml(t.presenter) + ": " + escapeHtml(presenter ? presenter.name : "") +
+        "      </div>" +
+        "    </div>" +
+        '    <span class="mono" style="font-size:12px;font-weight:800;color:var(--text-strong);">' + state.players.length + " " + escapeHtml(DATA.pluralize(state.players.length, "player", state.language)) + "</span>" +
+        "  </div>" +
+        '  <div class="saved-match-actions">' +
+        '    <button type="button" class="btn btn-soft btn-lg btn-continue" data-action="continue-game">' +
+        ICONS.play +
+        "      <span>" + escapeHtml(t.continueGame) + "</span>" +
+        "    </button>" +
+        '    <button type="button" class="btn btn-danger btn-delete-match" data-action="ask-delete-match" aria-label="' + escapeHtml(t.deleteSavedGame) + '" title="' + escapeHtml(t.deleteSavedGame) + '">' +
+        ICONS.trash +
+        "    </button>" +
+        "  </div>" +
+        "</div>";
+    }
 
-    elContextStrip.classList.remove("hidden");
-    elContextStrip.innerHTML =
-      '<div class="container context-inner">' +
-      '  <div class="context-left tabular">' +
-      '    <strong style="color:#13294b;">' + escapeHtml(t.turn) + " " + state.currentTurnInGame + "/" + totalTurns + "</strong>" +
-      '    <span aria-hidden="true">·</span>' +
-      '    <span style="overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(t.presenter) + ': <strong style="color:#0f172a;">' + escapeHtml(presenter ? presenter.name : "") + "</strong></span>" +
-      '    <span aria-hidden="true">·</span>' +
-      '    <span>' + escapeHtml(t.round) + " " + state.currentRound + "/" + state.totalRounds + " · " + escapeHtml(t.sideLabel) + " " + escapeHtml(sideText) + "</span>" +
-      "  </div>" +
-      '  <div class="context-right">' +
-      teamPart +
-      '    <button type="button" class="sound-btn" data-action="toggle-sound" aria-label="' + escapeHtml(state.soundEnabled ? t.soundOff : t.soundOn) + '">' +
-      (state.soundEnabled ? ICONS.volOn : ICONS.volOff) +
-      "    </button>" +
+    var startBtnHtml = active
+      ? '<button type="button" class="btn btn-navy btn-full btn-lg" data-action="home-start-new">' +
+        ICONS.plus +
+        "  <span>" + escapeHtml(t.startNewGame) + "</span>" +
+        "</button>"
+      : '<button type="button" class="btn btn-soft btn-full btn-lg" data-action="home-start-new">' +
+        ICONS.play +
+        "  <span>" + escapeHtml(t.startNewGame) + "</span>" +
+        "</button>";
+
+    var installBtnHtml = canShowInstall()
+      ? '<button type="button" class="btn btn-outline btn-full btn-sm" data-action="pwa-install">' +
+        ICONS.download +
+        "  <span>" + escapeHtml(pwa.deferredPrompt ? t.installAppBtn : t.installIOSBtn) + "</span>" +
+        "</button>"
+      : "";
+
+    elMain.innerHTML =
+      '<div class="screen">' +
+      '  <div class="home-layout">' +
+      '    <section class="home-hero">' +
+      HERO_EMBLEM_SVG +
+      '      <h1 class="home-title">' + escapeHtml(t.brand) + "</h1>" +
+      '      <p class="home-subtitle">' + escapeHtml(t.homeSubtitle) + "</p>" +
+      '      <div class="home-deck-meta tabular">' +
+      "        <span>" + totalTasks + " " + escapeHtml(DATA.pluralize(totalTasks, "card", state.language)) + "</span>" +
+      '        <span aria-hidden="true">·</span>' +
+      "        <span>" + totalDefs + " " + escapeHtml(t.defDeckCardTitle.toLowerCase()) + "</span>" +
+      "      </div>" +
+      "    </section>" +
+      '    <section class="home-actions-col">' +
+      activeCardHtml +
+      startBtnHtml +
+      installBtnHtml +
+      "    </section>" +
       "  </div>" +
       "</div>";
   }
 
-  function renderModals() {
+  // ---------- Screen 2: Setup Mode (Step 1 of 2) ----------
+  function renderSetupModeScreen() {
     var t = getT();
-
-    if (ui.exitModalOpen) {
-      elExitModal.classList.remove("hidden");
-      var resetBtn = state.gameStarted
-        ? '<button type="button" class="btn btn-danger-soft btn-full" data-action="exit-reset">' +
-          ICONS.reset +
-          "<span>" + escapeHtml(t.exitAndReset) + "</span></button>"
-        : "";
-
-      elExitModalCard.innerHTML =
-        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">' +
-        '  <div class="stack-sm" style="gap:6px;">' +
-        '    <h2 id="exit-modal-title" class="page-title" style="font-size:20px;">' + escapeHtml(t.exitModalTitle) + "</h2>" +
-        '    <p style="font-size:13px;line-height:1.5;color:#475569;">' + escapeHtml(t.exitModalBody) + "</p>" +
+    var modesHtml = MODE_ORDER.map(function (modeId) {
+      var m = t.modes[modeId];
+      var selected = state.mode === modeId;
+      return (
+        '<button type="button" class="mode-card' + (selected ? " is-selected" : "") + '" data-action="set-mode" data-mode="' + modeId + '">' +
+        '  <div class="mode-card-head">' +
+        '    <span class="mode-card-title">' + escapeHtml(m.title) + "</span>" +
+        '    <span class="mode-card-hint">' + escapeHtml(m.playersHint) + "</span>" +
         "  </div>" +
-        '  <button type="button" class="icon-btn" data-action="close-exit" aria-label="' + escapeHtml(t.stayInGame) + '">' + ICONS.close + "</button>" +
-        "</div>" +
-        '<div class="stack-sm">' +
-        '  <button type="button" class="btn btn-navy btn-full" data-action="exit-menu">' +
-        ICONS.logout +
-        "    <span>" + escapeHtml(t.exitToMenu) + "</span>" +
-        "  </button>" +
-        resetBtn +
-        renderInstallBtnHtml(true) +
-        '  <button type="button" class="btn btn-soft btn-full" data-action="close-exit">' + escapeHtml(t.stayInGame) + "</button>" +
-        "</div>";
-    } else {
-      elExitModal.classList.add("hidden");
-      elExitModalCard.innerHTML = "";
-    }
+        '  <p class="mode-card-desc">' + escapeHtml(m.summary) + "</p>" +
+        "</button>"
+      );
+    }).join("");
 
-    if (ui.iosModalOpen) {
-      elIosModal.classList.remove("hidden");
-      elIosModalCard.innerHTML =
-        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">' +
-        '  <h2 id="ios-modal-title" class="page-title" style="font-size:19px;">' + escapeHtml(t.iosInstallTitle) + "</h2>" +
-        '  <button type="button" class="icon-btn" data-action="close-ios" aria-label="' + escapeHtml(t.closeBtn) + '">' + ICONS.close + "</button>" +
-        "</div>" +
-        '<ol class="stack-sm" style="font-size:14px;line-height:1.5;color:#334155;">' +
-        '  <li style="display:flex;gap:10px;align-items:flex-start;"><strong style="color:#13294b;">1.</strong><span>' + escapeHtml(t.iosInstallStep1) + "</span></li>" +
-        '  <li style="display:flex;gap:10px;align-items:flex-start;"><strong style="color:#13294b;">2.</strong><span>' + escapeHtml(t.iosInstallStep2) + "</span></li>" +
-        '  <li style="display:flex;gap:10px;align-items:flex-start;"><strong style="color:#13294b;">3.</strong><span>' + escapeHtml(t.iosInstallStep3) + "</span></li>" +
-        "</ol>" +
-        '<button type="button" class="btn btn-navy btn-full" data-action="close-ios">' + escapeHtml(t.closeBtn) + "</button>";
-    } else {
-      elIosModal.classList.add("hidden");
-      elIosModalCard.innerHTML = "";
-    }
+    elMain.innerHTML =
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line"><strong>' + escapeHtml(t.stepPrefix) + " 1 " + escapeHtml(t.ofWord) + " 2</strong><span>·</span><span>" + escapeHtml(t.setupModeTitle) + "</span></div>" +
+      '    <div class="step-dots" aria-hidden="true"><span class="step-dot is-active"></span><span class="step-dot"></span></div>' +
+      "  </div>" +
+      '  <h1 class="page-heading">' + escapeHtml(t.setupModeTitle) + "</h1>" +
+      '  <div class="modes-grid">' + modesHtml + "</div>" +
+      '  <div class="screen-footer">' +
+      '    <div class="footer-row">' +
+      '      <button type="button" class="btn btn-neutral btn-back" data-action="goto" data-page="home">' + ICONS.arrowLeft + "<span>" + escapeHtml(t.backBtn) + "</span></button>" +
+      '      <button type="button" class="btn btn-navy btn-primary-grow" data-action="goto" data-page="setup_players"><span>' + escapeHtml(t.nextToPlayersBtn) + "</span>" + ICONS.arrowRight + "</button>" +
+      "    </div>" +
+      "  </div>" +
+      "</div>";
   }
 
-  function renderOfflineToast() {
-    var t = getT();
-    if (!navigator.onLine) {
-      elOfflineToast.textContent = t.offlineReadyText;
-      elOfflineToast.classList.remove("hidden");
-    } else {
-      elOfflineToast.classList.add("hidden");
-    }
-  }
-
-  // ---------- Page 1: Setup ----------
-  function renderSetupPage() {
+  // ---------- Screen 3: Setup Players (Step 2 of 2) ----------
+  function renderSetupPlayersScreen() {
     var t = getT();
     var minPlayers = state.mode === "competitive" ? 3 : 2;
     var roundsCount = DATA.getRoundsForGame(state.mode, state.players.length);
     var totalTurns = roundsCount * state.players.length;
     var yellowBonuses = DATA.getYellowBoardBonuses(state.players.length);
-    var isMatchActive = state.gameStarted && !state.gameFinished;
+    var bonusLine =
+      state.mode === "coop_talk"
+        ? t.blueBoardBonuses
+        : t.yellowBoardBonuses + ": " + yellowBonuses.join(" · ");
 
-    var continueBtn = isMatchActive
-      ? '<button type="button" class="btn btn-outline" data-action="goto-page" data-page="' + escapeHtml(lastPlayPage) + '" style="min-height:42px;padding:8px 14px;font-size:13px;">' +
-        escapeHtml(t.continueTurn) +
-        "</button>"
-      : "";
-
-    var activeLockBanner = isMatchActive
-      ? '<div class="notice-amber">' +
-        '  <span style="flex:1;min-width:200px;">' + escapeHtml(t.activeGameLockHint) + "</span>" +
-        '  <button type="button" class="btn btn-outline" data-action="reset-match" style="min-height:36px;padding:6px 12px;font-size:12px;border-color:#fcd34d;color:#78350f;">' +
-        ICONS.reset +
-        "    <span>" + escapeHtml(t.resetMatchBtn) + "</span>" +
-        "  </button>" +
-        "</div>"
-      : "";
-
-    var modesHtml = MODE_ORDER.map(function (modeId) {
-      var m = t.modes[modeId];
-      var selected = state.mode === modeId;
-      return (
-        '<button type="button" class="mode-btn' + (selected ? " selected" : "") + '" data-action="set-mode" data-mode="' + modeId + '"' + (isMatchActive ? " disabled" : "") + ">" +
-        '  <div class="mode-head">' +
-        '    <span class="mode-title">' + escapeHtml(m.title) + "</span>" +
-        '    <span class="mode-hint">' + escapeHtml(m.playersHint) + "</span>" +
-        "  </div>" +
-        '  <p class="mode-desc">' + escapeHtml(m.summary) + "</p>" +
-        "</button>"
-      );
-    }).join("");
-
-    var playersHtml = state.players
+    var rowsHtml = state.players
       .map(function (player, idx) {
-        var disableRemove = isMatchActive || state.players.length <= minPlayers ? " disabled" : "";
+        var disRemove = state.players.length <= minPlayers ? " disabled" : "";
         return (
           '<div class="player-row">' +
-          '  <button type="button" class="color-badge" style="background:' + escapeHtml(player.color) + ';" data-action="cycle-color" data-id="' + escapeHtml(player.id) + '" title="' + escapeHtml(t.colorTip) + '">' + (idx + 1) + "</button>" +
-          '  <input type="text" class="text-input" maxlength="22" value="' + escapeHtml(player.name) + '" placeholder="' + escapeHtml(t.playerPlaceholder + " " + (idx + 1)) + '" data-player-input="' + escapeHtml(player.id) + '" />' +
-          '  <button type="button" class="icon-btn" data-action="remove-player" data-id="' + escapeHtml(player.id) + '"' + disableRemove + ' aria-label="Remove">' + ICONS.trash + "</button>" +
+          '  <button type="button" class="color-dot-btn" style="background:' + escapeHtml(player.color) + ';" data-action="cycle-color" data-id="' + escapeHtml(player.id) + '" title="' + escapeHtml(t.colorTip) + '">' + (idx + 1) + "</button>" +
+          '  <input type="text" class="text-input" maxlength="20" value="' + escapeHtml(player.name) + '" placeholder="' + escapeHtml(t.playerPlaceholder + " " + (idx + 1)) + '" data-player-input="' + escapeHtml(player.id) + '" />' +
+          '  <button type="button" class="icon-btn danger" data-action="remove-player" data-id="' + escapeHtml(player.id) + '"' + disRemove + ' aria-label="Remove">' + ICONS.trash + "</button>" +
           "</div>"
         );
       })
       .join("");
 
-    var bonusLine =
-      state.mode === "coop_talk"
-        ? escapeHtml(t.blueBoardBonuses)
-        : escapeHtml(t.yellowBoardBonuses + ": " + yellowBonuses.join(" · "));
-
     elMain.innerHTML =
-      '<div class="stack-lg">' +
-      '  <section class="setup-top">' +
-      "    <div>" +
-      '      <h1 class="page-title">' + escapeHtml(t.setupTitle) + "</h1>" +
-      '      <p class="muted tabular" style="margin-top:3px;">' +
-      roundsCount + " " + escapeHtml(DATA.pluralize(roundsCount, "round", state.language)) + " · " +
-      totalTurns + " " + escapeHtml(DATA.pluralize(totalTurns, "turn", state.language)) +
-      "</p>" +
-      "    </div>" +
-      '    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-      renderInstallBtnHtml(false) +
-      continueBtn +
-      "    </div>" +
-      "  </section>" +
-      activeLockBanner +
-      '  <div class="grid-main">' +
-      '    <section class="stack-sm">' +
-      '      <h2 class="section-title">' + escapeHtml(t.gameModeHeading) + "</h2>" +
-      modesHtml +
-      "    </section>" +
-      '    <section class="card stack-md">' +
-      '      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-      "        <div>" +
-      '          <h2 class="section-title">' + escapeHtml(t.playersHeading) + " (" + state.players.length + ")</h2>" +
-      '          <p class="muted tabular" style="margin-top:2px;">' + bonusLine + "</p>" +
-      "        </div>" +
-      '        <button type="button" class="btn btn-yellow" data-action="add-player"' + (isMatchActive || state.players.length >= 8 ? " disabled" : "") + ' style="min-height:42px;padding:8px 12px;font-size:12px;">' +
-      ICONS.plus +
-      "          <span>" + escapeHtml(t.addPlayer) + "</span>" +
-      "        </button>" +
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line"><strong>' + escapeHtml(t.stepPrefix) + " 2 " + escapeHtml(t.ofWord) + " 2</strong><span>·</span><span>" + escapeHtml(t.modes[state.mode].title) + "</span></div>" +
+      '    <div class="step-dots" aria-hidden="true"><span class="step-dot is-done"></span><span class="step-dot is-active"></span></div>' +
+      "  </div>" +
+      '  <div class="players-card">' +
+      '    <div class="players-card-head">' +
+      "      <div>" +
+      '        <h1 class="page-heading" style="font-size:19px;">' + escapeHtml(t.setupPlayersTitle) + " (" + state.players.length + ")</h1>" +
+      '        <div class="muted-text tabular">' + roundsCount + " " + escapeHtml(DATA.pluralize(roundsCount, "round", state.language)) + " · " + totalTurns + " " + escapeHtml(DATA.pluralize(totalTurns, "turn", state.language)) + " · " + escapeHtml(bonusLine) + "</div>" +
       "      </div>" +
-      "      <div>" + playersHtml + '<div id="setup-players-end"></div></div>' +
-      '      <button type="button" class="btn btn-pink btn-full" data-action="start-game">' +
-      ICONS.play +
-      "        <span>" + escapeHtml(isMatchActive ? t.startNewGameBtn : t.startGame) + "</span>" +
-      "      </button>" +
-      "    </section>" +
+      '      <button type="button" class="btn btn-warm btn-sm" data-action="add-player"' + (state.players.length >= 8 ? " disabled" : "") + ">" + ICONS.plus + "<span>" + escapeHtml(t.addPlayer) + "</span></button>" +
+      "    </div>" +
+      '    <div id="players-list-scroll" class="players-list">' + rowsHtml + "</div>" +
+      "  </div>" +
+      '  <div class="screen-footer">' +
+      '    <div class="footer-row">' +
+      '      <button type="button" class="btn btn-neutral btn-back" data-action="goto" data-page="setup_mode">' + ICONS.arrowLeft + "<span>" + escapeHtml(t.backBtn) + "</span></button>" +
+      '      <button type="button" class="btn btn-soft btn-primary-grow" data-action="start-match">' + ICONS.play + "<span>" + escapeHtml(t.startGame) + "</span></button>" +
+      "    </div>" +
       "  </div>" +
       "</div>";
   }
 
-  // ---------- Page 2: Task Card ----------
-  function renderTaskPage() {
+  // ---------- Screen 4: Presenter Handoff ----------
+  function renderHandoffScreen() {
     var t = getT();
     var presenter = state.players[state.presenterIndex];
-    var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
-    var curSideLabel = state.cardSide === "A" ? t.sideA : t.sideB;
-    var oppSideLabel = state.cardSide === "A" ? t.sideB : t.sideA;
-
-    var wordsHtml = words
-      .map(function (word, idx) {
-        var num = idx + 1;
-        var isSecret = ui.taskPeeking && state.secretWordNumber === num;
-        return (
-          '<li class="task-word-item' + (isSecret ? " is-secret" : "") + '">' +
-          '  <span class="task-word-num tabular">' + num + "</span>" +
-          '  <span class="task-word-text">' + escapeHtml(word) + "</span>" +
-          (isSecret ? '<span style="margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;">' + escapeHtml(t.secretPickedBadge) + "</span>" : "") +
-          "</li>"
-        );
-      })
-      .join("");
-
-    var secretBodyHtml = "";
-    if (state.secretWordNumber === null) {
-      secretBodyHtml =
-        '<button type="button" class="btn btn-pink btn-full" data-action="draw-secret">' +
-        ICONS.dice +
-        "  <span>" + escapeHtml(t.drawRandomBtn) + "</span>" +
-        "</button>";
-    } else {
-      var secretWordText = words[state.secretWordNumber - 1] || "";
-      secretBodyHtml =
-        '<div class="stack-sm">' +
-        '  <div class="secret-box' + (ui.taskPeeking ? " is-open" : "") + '">' +
-        (ui.taskPeeking
-          ? '<div style="font-size:12px;font-weight:700;color:#f4c430;">' + escapeHtml(t.youExplainLabel) + " #" + state.secretWordNumber + "</div>" +
-            '<div class="font-display" style="font-size:24px;font-weight:800;margin-top:4px;overflow-wrap:break-word;">' + escapeHtml(secretWordText) + "</div>"
-          : '<div class="font-display" style="font-size:14px;font-weight:800;padding:4px 0;">' + escapeHtml(t.tokenFaceDownTitle) + "</div>") +
-        "  </div>" +
-        '  <div class="grid-2btn">' +
-        '    <button type="button" class="btn ' + (ui.taskPeeking ? "btn-navy" : "btn-blue") + '" data-action="toggle-task-peek" style="font-size:13px;padding:10px 12px;">' +
-        (ui.taskPeeking ? ICONS.eyeOff : ICONS.eye) +
-        "      <span>" + escapeHtml(ui.taskPeeking ? t.hideWordBtn : t.peekWordBtn) + "</span>" +
-        "    </button>" +
-        '    <button type="button" class="btn btn-outline" data-action="draw-secret" style="font-size:13px;padding:10px 12px;">' +
-        ICONS.reset +
-        "      <span>" + escapeHtml(t.redrawBtn) + "</span>" +
-        "    </button>" +
-        "  </div>" +
-        "</div>";
-    }
-
-    var manualButtonsHtml = ui.taskManualPickerOpen
-      ? '<div class="grid-5btn" style="margin-top:8px;">' +
-        [1, 2, 3, 4, 5]
-          .map(function (num) {
-            var active = state.secretWordNumber === num;
-            return (
-              '<button type="button" class="btn ' + (active ? "btn-pink" : "btn-soft") + '" data-action="pick-secret" data-num="' + num + '" style="min-height:44px;padding:0;font-size:16px;">' +
-              num +
-              "</button>"
-            );
-          })
-          .join("") +
-        "</div>"
-      : "";
+    var totalTurns = state.totalRounds * state.players.length;
+    var sideText = state.cardSide === "A" ? t.sideA : t.sideB;
 
     elMain.innerHTML =
-      '<div class="grid-main">' +
-      '  <div class="navy-card">' +
-      '    <div class="task-card-header">' +
-      '      <div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-      '        <span class="font-display" style="font-size:14px;font-weight:800;color:#f4c430;white-space:nowrap;">' + escapeHtml(t.sideLabel + " " + curSideLabel) + "</span>" +
-      '        <span class="tabular" style="font-size:12px;color:#94a3b8;">· ' + state.taskDeckIds.length + " " + escapeHtml(DATA.pluralize(state.taskDeckIds.length, "card", state.language)) + "</span>" +
-      "      </div>" +
-      '      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-      '        <button type="button" class="btn-card-action" data-action="flip-side">' +
-      '          <span style="color:#f4c430;display:inline-flex;">' + ICONS.repeat + "</span>" +
-      "          <span>" + escapeHtml(t.flipSideBtn + " " + oppSideLabel) + "</span>" +
-      "        </button>" +
-      '        <button type="button" class="btn-card-action" data-action="new-task-card">' +
-      '          <span style="color:#f4c430;display:inline-flex;">' + ICONS.shuffle + "</span>" +
-      "          <span>" + escapeHtml(t.otherCardBtn) + "</span>" +
-      "        </button>" +
-      "      </div>" +
-      "    </div>" +
-      '    <ol class="task-words-list">' + wordsHtml + "</ol>" +
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line tabular"><strong>' + escapeHtml(t.turn) + " " + state.currentTurnInGame + "/" + totalTurns + "</strong><span>·</span><span>" + escapeHtml(t.round) + " " + state.currentRound + "/" + state.totalRounds + "</span><span>·</span><span>" + escapeHtml(t.sideLabel) + " " + escapeHtml(sideText) + "</span></div>" +
       "  </div>" +
-      '  <div id="task-secret-section" class="stack-md">' +
-      '    <div class="card stack-md">' +
-      '      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-      '        <div style="min-width:0;">' +
-      '          <h2 class="section-title">' + escapeHtml(t.secretTokenTitle) + "</h2>" +
-      '          <p class="muted" style="margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(t.secretTokenHintPrefix) + ' <strong style="color:#0f172a;">' + escapeHtml(presenter ? presenter.name : "") + "</strong></p>" +
-      "        </div>" +
-      '        <span class="color-badge" style="background:' + escapeHtml(presenter ? presenter.color : "#13294b") + ';cursor:default;">' + (state.presenterIndex + 1) + "</span>" +
-      "      </div>" +
-      secretBodyHtml +
-      '      <div style="padding-top:8px;border-top:1px solid #f1f5f9;">' +
-      '        <button type="button" class="btn btn-ghost" data-action="toggle-manual-picker" style="padding:4px 0;min-height:34px;justify-content:flex-start;">' +
-      escapeHtml(ui.taskManualPickerOpen ? t.manualPickToggleHide : t.manualPickToggleShow) +
-      "        </button>" +
-      manualButtonsHtml +
-      "      </div>" +
+      '  <div class="handoff-center">' +
+      '    <div class="muted-text" style="font-size:13px;font-weight:700;color:var(--soft);">' + escapeHtml(t.handoffTitle) + "</div>" +
+      '    <div class="handoff-avatar" style="background:' + escapeHtml(presenter ? presenter.color : "#122340") + ';">' + escapeHtml((presenter ? presenter.name : "?").slice(0, 1).toUpperCase()) + "</div>" +
+      "    <div>" +
+      '      <div class="muted-text" style="font-size:13px;">' + escapeHtml(t.handoffRole) + "</div>" +
+      '      <h1 class="handoff-name">' + escapeHtml(presenter ? presenter.name : "") + "</h1>" +
       "    </div>" +
-      '    <button type="button" id="task-next-btn" class="btn btn-navy btn-full" data-action="goto-board">' +
-      "      <span>" + escapeHtml(t.goToBoardBtn) + "</span>" +
-      ICONS.arrowRight +
+      '    <p class="handoff-hint">' + escapeHtml(t.handoffHint) + "</p>" +
+      "  </div>" +
+      '  <div class="screen-footer">' +
+      '    <button type="button" class="hold-btn" data-hold-mode="handoff_confirm">' +
+      '      <span class="hold-btn-fill"></span>' +
+      '      <span class="hold-btn-content">' + ICONS.fingerprint + "<span>" + escapeHtml(t.handoffReadyBtn) + "</span></span>" +
       "    </button>" +
       "  </div>" +
       "</div>";
   }
 
-  // ---------- Page 3: Explanation Board ----------
+  // ---------- Screen 5: Task Card & Hold-on-Word Secret Selection ----------
+  function renderTaskScreen() {
+    var t = getT();
+    var presenter = state.players[state.presenterIndex];
+    var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
+    var curSideLabel = state.cardSide === "A" ? t.sideA : t.sideB;
+    var oppSideLabel = state.cardSide === "A" ? t.sideB : t.sideA;
+    var totalTurns = state.totalRounds * state.players.length;
+    var totalTaskCards = DATA.BASE_TASK_CARDS.length + state.customTasks.length;
+    var remainingCards = Math.max(0, totalTaskCards - usedDeck.taskIds.length);
+    var hasSecret = state.secretWordNumber !== null;
+
+    var wordsHtml = words
+      .map(function (word, idx) {
+        var num = idx + 1;
+        var isPicked = state.secretWordNumber === num;
+        return (
+          '<button type="button" class="task-word-row' + (isPicked ? " is-secret-lit" : "") + '" data-hold-mode="pick_word" data-task-word-num="' + num + '">' +
+          '  <span class="hold-btn-fill"></span>' +
+          '  <span class="task-word-num tabular">' + num + "</span>" +
+          '  <span class="task-word-label">' + escapeHtml(word) + "</span>" +
+          (isPicked ? '<span class="task-word-check">' + ICONS.check + "</span>" : "") +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var dockHtml = "";
+    if (!hasSecret) {
+      dockHtml =
+        '<button type="button" class="btn btn-soft btn-full btn-lg" data-action="draw-secret">' +
+        ICONS.dice +
+        "  <span>" + escapeHtml(t.drawRandomBtn) + "</span>" +
+        "</button>";
+    } else {
+      dockHtml =
+        '<div class="footer-row">' +
+        '  <button type="button" class="btn btn-neutral" style="min-height:54px;width:54px;padding:0;flex-shrink:0;" data-action="draw-secret" aria-label="' + escapeHtml(t.redrawBtn) + '" title="' + escapeHtml(t.redrawBtn) + '">' +
+        ICONS.dice +
+        "  </button>" +
+        '  <button type="button" class="btn btn-soft btn-lg btn-primary-grow" data-action="goto" data-page="board"><span>' + escapeHtml(t.goToBoardBtn) + "</span>" + ICONS.arrowRight + "</button>" +
+        "</div>";
+    }
+
+    elMain.innerHTML =
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line tabular"><strong>' + escapeHtml(presenter ? presenter.name : "") + "</strong><span>·</span><span>" + escapeHtml(t.turn) + " " + state.currentTurnInGame + "/" + totalTurns + "</span><span>·</span><span>" + escapeHtml(t.sideLabel) + " " + escapeHtml(curSideLabel) + "</span></div>" +
+      '    <span class="muted-text mono">' + remainingCards + "/" + totalTaskCards + "</span>" +
+      "  </div>" +
+      '  <div class="task-grid">' +
+      '    <section class="navy-panel task-board-card">' +
+      '      <div class="task-board-head">' +
+      '        <span class="font-display" style="font-size:14px;font-weight:800;color:var(--warm);">' + escapeHtml(t.taskCardTitle) + "</span>" +
+      '        <div style="display:flex;gap:6px;">' +
+      '          <button type="button" class="card-mini-btn" data-action="flip-side">' + ICONS.repeat + "<span>" + escapeHtml(oppSideLabel) + "</span></button>" +
+      '          <button type="button" class="card-mini-btn" data-action="new-task-card">' + ICONS.shuffle + "<span>" + escapeHtml(t.otherCardBtn) + "</span></button>" +
+      "        </div>" +
+      "      </div>" +
+      '      <div class="task-words-list">' + wordsHtml + "</div>" +
+      '      <div class="task-pick-hint">' + escapeHtml(t.holdWordCardHint) + "</div>" +
+      "    </section>" +
+      '    <div class="secret-dock">' +
+      dockHtml +
+      "    </div>" +
+      "  </div>" +
+      "</div>";
+  }
+
+  // ---------- Screen 6: Zero-Scroll Explanation Board ----------
   function renderDiscsHtml(leftCount) {
     if (leftCount === null) {
       var six = "";
-      for (var i = 0; i < 6; i++) {
-        six += '<span class="disc"></span>';
-      }
+      for (var i = 0; i < 6; i++) six += '<span class="disc"></span>';
       return '<div class="disc-center-group">' + six + "</div>";
     }
-    var leftHtml = "";
-    var rightHtml = "";
-    for (var l = 0; l < leftCount; l++) {
-      leftHtml += '<span class="disc"></span>';
-    }
-    for (var r = 0; r < 6 - leftCount; r++) {
-      rightHtml += '<span class="disc"></span>';
-    }
+    var lHtml = "";
+    var rHtml = "";
+    for (var l = 0; l < leftCount; l++) lHtml += '<span class="disc"></span>';
+    for (var r = 0; r < 6 - leftCount; r++) rHtml += '<span class="disc"></span>';
     return (
       '<div class="disc-split-group">' +
-      '  <div class="disc-cluster">' + leftHtml + "</div>" +
-      '  <div class="disc-cluster">' + rightHtml + "</div>" +
+      '  <div class="disc-cluster">' + lHtml + "</div>" +
+      '  <div class="disc-cluster">' + rHtml + "</div>" +
       "</div>"
     );
   }
 
-  function formatSlotAriaText(slot, leftLabel, rightLabel, t) {
-    if (slot.leftCount === null) {
-      return t.centeredLabel;
-    }
-    return slot.leftCount + " " + leftLabel + ", " + (6 - slot.leftCount) + " " + rightLabel;
-  }
-
-  function formatSlotCenterMetaHtml(slot, idx, t) {
-    if (slot.locked) {
-      return '<span style="display:inline-flex;align-items:center;gap:4px;color:#6ee7b7;font-weight:700;">' + ICONS.lock + escapeHtml(t.lockedLabel) + "</span>";
-    }
-    if (slot.leftCount === null) {
-      return "<span>" + escapeHtml(t.centeredLabel) + "</span>";
-    }
-    return "<span>" + escapeHtml(t.rowLabel + " " + (idx + 1)) + "</span>";
-  }
-
-  function formatLockBtnContent(slot, idx, t) {
-    if (slot.leftCount === null) {
-      return "<span>" + escapeHtml(t.distributePrompt) + "</span>";
-    }
-    if (idx === 4) {
-      return ICONS.check + "<span>" + escapeHtml(t.lockLastRow) + "</span>";
-    }
-    return "<span>" + escapeHtml(t.lockRowPrefix + " " + (idx + 1) + " " + t.lockRowSuffix) + "</span>" + ICONS.arrowDown;
-  }
-
-  function renderSlotInnerHtml(slot, idx, activeSlotIndex) {
-    var t = getT();
-    var isActive = idx === activeSlotIndex;
+  function renderSlotRowHtml(slot, idx, activeIdx, t) {
+    var isActive = idx === activeIdx;
+    var isWaiting = activeIdx !== -1 && idx > activeIdx;
     var canEdit = isActive && !slot.locked;
     var leftLabel = DATA.getDefinitionText(slot.leftCard, state.cardSide, state.language);
     var rightLabel = DATA.getDefinitionText(slot.rightCard, state.cardSide, state.language);
+    var cls = "slot-row";
+    if (isActive) cls += " is-active";
+    if (isWaiting) cls += " is-waiting";
+    if (slot.locked) cls += " is-locked";
+    if (ui.justLockedSlot === idx) cls += " just-locked";
 
-    var centerMeta = formatSlotCenterMetaHtml(slot, idx, t);
-    var ariaValueText = formatSlotAriaText(slot, leftLabel, rightLabel, t);
+    var centerText = slot.locked
+      ? '<span class="groove-status-done">' + ICONS.lock + "</span>"
+      : slot.leftCount === null
+        ? "<span>" + escapeHtml(t.rowLabel + " " + (idx + 1)) + "</span>"
+        : "<span>" + (idx + 1) + "/5</span>";
 
-    var activeControls = "";
-    if (canEdit) {
-      var splitBtns = SPLIT_OPTIONS.map(function (lv) {
-        var selected = slot.leftCount === lv;
+    return (
+      '<div id="slot-row-' + idx + '" class="' + cls + '">' +
+      '  <button type="button" class="def-tile" data-action="nudge-left" data-slot="' + idx + '"' + (!canEdit ? " disabled" : "") + ">" + escapeHtml(leftLabel) + "</button>" +
+      '  <div class="groove-wrap">' +
+      '    <div class="disc-groove' + (canEdit ? " editable" : "") + '" data-groove-slot="' + idx + '"' + (canEdit ? ' tabindex="0"' : "") + ' role="slider" aria-label="' + escapeHtml(leftLabel + " — " + rightLabel) + '" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' + (slot.leftCount === null ? 3 : slot.leftCount) + '">' +
+      renderDiscsHtml(slot.leftCount) +
+      "    </div>" +
+      '    <div class="groove-nums mono">' +
+      '      <span data-slot-left>' + (slot.leftCount === null ? "—" : slot.leftCount) + "</span>" +
+      '      <span data-slot-center style="font-family:var(--font-sans);font-size:10px;opacity:0.85;">' + centerText + "</span>" +
+      '      <span data-slot-right>' + (slot.leftCount === null ? "—" : 6 - slot.leftCount) + "</span>" +
+      "    </div>" +
+      "  </div>" +
+      '  <button type="button" class="def-tile" data-action="nudge-right" data-slot="' + idx + '"' + (!canEdit ? " disabled" : "") + ">" + escapeHtml(rightLabel) + "</button>" +
+      "</div>"
+    );
+  }
+
+  function updateBoardActiveSlotDOM(slotIndex) {
+    var rowEl = document.getElementById("slot-row-" + slotIndex);
+    var slot = state.boardSlots[slotIndex];
+    if (!rowEl || !slot) {
+      renderMain();
+      return;
+    }
+    var groove = rowEl.querySelector("[data-groove-slot]");
+    if (groove) {
+      groove.innerHTML = renderDiscsHtml(slot.leftCount);
+      groove.setAttribute("aria-valuenow", String(slot.leftCount === null ? 3 : slot.leftCount));
+    }
+    var lSpan = rowEl.querySelector("[data-slot-left]");
+    var rSpan = rowEl.querySelector("[data-slot-right]");
+    if (lSpan) lSpan.textContent = slot.leftCount === null ? "—" : String(slot.leftCount);
+    if (rSpan) rSpan.textContent = slot.leftCount === null ? "—" : String(6 - slot.leftCount);
+
+    var splitBtns = elMain.querySelectorAll('[data-action="slot-split"]');
+    for (var i = 0; i < splitBtns.length; i++) {
+      var lv = Number(splitBtns[i].getAttribute("data-left"));
+      if (slot.leftCount === lv) splitBtns[i].classList.add("is-selected");
+      else splitBtns[i].classList.remove("is-selected");
+    }
+
+    var lockBtn = document.getElementById("board-lock-btn");
+    if (lockBtn) {
+      lockBtn.disabled = slot.leftCount === null;
+    }
+  }
+
+  function renderBoardScreen() {
+    var t = getT();
+    var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
+    var activeIdx = findActiveSlotIndex();
+    var lockedCount = state.boardSlots.filter(function (s) { return s.locked; }).length;
+    var allDone = lockedCount === 5;
+    var activeSlot = activeIdx !== -1 ? state.boardSlots[activeIdx] : null;
+    var presenter = state.players[state.presenterIndex];
+
+    var compactWordsHtml = words
+      .map(function (w, i) {
         return (
-          '<button type="button" class="split-btn' + (selected ? " selected" : "") + '" data-action="slot-split" data-slot="' + idx + '" data-left="' + lv + '">' +
+          '<li class="words-compact-item" data-board-word-num="' + (i + 1) + '">' +
+          '  <span class="num">' + (i + 1) + ".</span>" +
+          "  <span>" + escapeHtml(w) + "</span>" +
+          "</li>"
+        );
+      })
+      .join("");
+
+    var holdEyeMobile =
+      state.secretWordNumber !== null
+        ? '<button type="button" class="hold-eye-btn" data-hold-mode="board_peek" aria-label="' + escapeHtml(t.holdPeekShort) + '" title="' + escapeHtml(t.holdPeekShort) + '">' + ICONS.eye + "</button>"
+        : "";
+
+    var slotsHtml = state.boardSlots
+      .map(function (slot, idx) {
+        return renderSlotRowHtml(slot, idx, activeIdx, t);
+      })
+      .join("");
+
+    var desktopWordsHtml = words
+      .map(function (w, i) {
+        return (
+          '<li class="words-compact-item" data-board-word-num="' + (i + 1) + '" style="padding:7px 10px;border-radius:10px;background:var(--bg-canvas);font-size:15px;">' +
+          '  <span class="num" style="font-size:13px;">' + (i + 1) + ".</span>" +
+          "  <span>" + escapeHtml(w) + "</span>" +
+          "</li>"
+        );
+      })
+      .join("");
+
+    var deckHtml = "";
+    if (!allDone && activeSlot) {
+      var splitBtns = SPLIT_OPTIONS.map(function (lv) {
+        var sel = activeSlot.leftCount === lv;
+        return (
+          '<button type="button" class="split-btn' + (sel ? " is-selected" : "") + '" data-action="slot-split" data-slot="' + activeIdx + '" data-left="' + lv + '">' +
           lv + ":" + (6 - lv) +
           "</button>"
         );
       }).join("");
 
-      activeControls =
-        '<div style="padding:2px 2px 4px;">' +
-        '  <div class="split-grid">' + splitBtns + "</div>" +
-        '  <button type="button" class="btn btn-yellow btn-full" data-action="lock-slot" data-slot="' + idx + '"' + (slot.leftCount === null ? " disabled" : "") + ' style="margin-top:8px;min-height:44px;font-size:13px;">' +
-        formatLockBtnContent(slot, idx, t) +
-        "  </button>" +
+      var lockLabel =
+        activeIdx === 4
+          ? t.lockLastRowBtn
+          : t.lockRowBtn + " " + (activeIdx + 1) + "/5";
+
+      deckHtml =
+        '<div class="control-deck">' +
+        '  <div class="split-bar">' + splitBtns + "</div>" +
+        '  <div class="footer-row">' +
+        (lockedCount > 0
+          ? '<button type="button" class="btn btn-neutral btn-sm" data-action="unlock-last" aria-label="' + escapeHtml(t.undoRowShort) + '" style="min-height:46px;padding:0 12px;">' + ICONS.undo + "</button>"
+          : '<button type="button" class="btn btn-neutral btn-sm" data-action="goto" data-page="task" style="min-height:46px;padding:0 12px;">' + ICONS.arrowLeft + "</button>") +
+        '    <button type="button" id="board-lock-btn" class="btn btn-warm btn-primary-grow" style="min-height:46px;" data-action="lock-slot"' + (activeSlot.leftCount === null ? " disabled" : "") + ">" +
+        ICONS.check + "<span>" + escapeHtml(lockLabel) + "</span>" +
+        "    </button>" +
+        "  </div>" +
+        "</div>";
+    } else {
+      deckHtml =
+        '<div class="control-deck">' +
+        '  <div class="footer-row">' +
+        '    <button type="button" class="btn btn-neutral btn-sm" data-action="unlock-last" aria-label="' + escapeHtml(t.undoRowShort) + '" title="' + escapeHtml(t.undoRowShort) + '" style="min-height:50px;width:50px;padding:0;flex-shrink:0;">' + ICONS.undo + "</button>" +
+        '    <button type="button" class="hold-btn is-warm btn-primary-grow" style="min-height:50px;" data-hold-mode="board_reveal">' +
+        '      <span class="hold-btn-fill"></span>' +
+        '      <span class="hold-btn-content">' + ICONS.fingerprint + "<span>" + escapeHtml(t.goToRevealBtn) + "</span></span>" +
+        "    </button>" +
+        "  </div>" +
         "</div>";
     }
 
-    return (
-      '<div class="slot-bar' + (isActive ? " is-active" : "") + '">' +
-      '  <button type="button" class="def-card-btn" data-action="nudge-left" data-slot="' + idx + '"' + (!canEdit ? " disabled" : "") + ">" + escapeHtml(leftLabel) + "</button>" +
-      '  <div class="groove-col">' +
-      '    <div class="disc-groove' + (canEdit ? " editable" : "") + '" data-groove-slot="' + idx + '"' + (canEdit ? ' tabindex="0"' : "") + ' role="slider" aria-label="' + escapeHtml(leftLabel + " — " + rightLabel) + '" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' + (slot.leftCount === null ? 3 : slot.leftCount) + '" aria-valuetext="' + escapeHtml(ariaValueText) + '">' +
-      renderDiscsHtml(slot.leftCount) +
-      "    </div>" +
-      '    <div class="groove-meta mono">' +
-      '      <span data-slot-left>' + (slot.leftCount === null ? "—" : slot.leftCount) + "</span>" +
-      '      <span data-slot-center style="font-family:var(--font-sans);font-size:10px;color:#94a3b8;">' + centerMeta + "</span>" +
-      '      <span data-slot-right>' + (slot.leftCount === null ? "—" : 6 - slot.leftCount) + "</span>" +
-      "    </div>" +
-      "  </div>" +
-      '  <button type="button" class="def-card-btn" data-action="nudge-right" data-slot="' + idx + '"' + (!canEdit ? " disabled" : "") + ">" + escapeHtml(rightLabel) + "</button>" +
-      "</div>" +
-      activeControls
-    );
-  }
-
-  // Update slot DOM in-place so pointer capture on [data-groove-slot] is NEVER broken during drag!
-  function renderBoardSlotOnly(slotIndex) {
-    var slotWrap = document.getElementById("board-slot-" + slotIndex);
-    var slot = state.boardSlots[slotIndex];
-    if (!slotWrap || !slot) {
-      renderMain();
-      return;
-    }
-
-    var groove = slotWrap.querySelector("[data-groove-slot]");
-    if (!groove) {
-      renderMain();
-      return;
-    }
-
-    var t = getT();
-    var leftLabel = DATA.getDefinitionText(slot.leftCard, state.cardSide, state.language);
-    var rightLabel = DATA.getDefinitionText(slot.rightCard, state.cardSide, state.language);
-
-    groove.innerHTML = renderDiscsHtml(slot.leftCount);
-    groove.setAttribute("aria-valuenow", String(slot.leftCount === null ? 3 : slot.leftCount));
-    groove.setAttribute("aria-valuetext", formatSlotAriaText(slot, leftLabel, rightLabel, t));
-
-    var leftSpan = slotWrap.querySelector("[data-slot-left]");
-    var centerSpan = slotWrap.querySelector("[data-slot-center]");
-    var rightSpan = slotWrap.querySelector("[data-slot-right]");
-    if (leftSpan) leftSpan.textContent = slot.leftCount === null ? "—" : String(slot.leftCount);
-    if (centerSpan) centerSpan.innerHTML = formatSlotCenterMetaHtml(slot, slotIndex, t);
-    if (rightSpan) rightSpan.textContent = slot.leftCount === null ? "—" : String(6 - slot.leftCount);
-
-    var splitButtons = slotWrap.querySelectorAll('[data-action="slot-split"]');
-    for (var i = 0; i < splitButtons.length; i++) {
-      var lv = Number(splitButtons[i].getAttribute("data-left"));
-      if (slot.leftCount === lv) {
-        splitButtons[i].classList.add("selected");
-      } else {
-        splitButtons[i].classList.remove("selected");
-      }
-    }
-
-    var lockBtn = slotWrap.querySelector('[data-action="lock-slot"]');
-    if (lockBtn) {
-      lockBtn.disabled = slot.leftCount === null;
-      lockBtn.innerHTML = formatLockBtnContent(slot, slotIndex, t);
-    }
-  }
-
-  function renderBoardPage() {
-    var t = getT();
-    var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
-    var activeSlotIndex = findActiveSlotIndex();
-    var lockedCount = state.boardSlots.filter(function (s) { return s.locked; }).length;
-    var allDone = lockedCount === 5;
-
-    var pinnedWordsHtml = words
-      .map(function (w, i) {
-        var isSecret = ui.boardPeekSecret && state.secretWordNumber === i + 1;
-        return (
-          '<li class="pinned-word' + (isSecret ? " is-secret" : "") + '">' +
-          '  <span class="pinned-num">' + (i + 1) + ".</span>" +
-          "  <span>" + escapeHtml(w) + "</span>" +
-          "</li>"
-        );
-      })
-      .join("");
-
-    var peekMiniBtn =
-      state.secretWordNumber !== null
-        ? '<button type="button" class="peek-mini-btn' + (ui.boardPeekSecret ? " active" : "") + '" data-action="toggle-board-peek" aria-label="' + escapeHtml(ui.boardPeekSecret ? t.hidePresenterWord : t.peekPresenterWord) + '">' +
-          (ui.boardPeekSecret ? ICONS.eyeOff : ICONS.eye) +
-          "</button>"
-        : "";
-
-    var slotsHtml = state.boardSlots
-      .map(function (slot, idx) {
-        var isWaiting = activeSlotIndex !== -1 && idx > activeSlotIndex;
-        var arrow =
-          idx < 4
-            ? '<div class="arrow-sep' + (slot.locked ? " done" : "") + '" aria-hidden="true">↓</div>'
-            : "";
-        return (
-          '<div id="board-slot-' + idx + '" class="slot-wrap' + (isWaiting ? " is-waiting" : "") + '">' +
-          renderSlotInnerHtml(slot, idx, activeSlotIndex) +
-          "</div>" +
-          arrow
-        );
-      })
-      .join("");
-
-    var desktopWordsHtml = words
-      .map(function (w, idx) {
-        var isSecret = ui.boardPeekSecret && state.secretWordNumber === idx + 1;
-        return (
-          '<li style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-size:14px;font-weight:700;' +
-          (isSecret ? "background:#e03a88;color:#ffffff;" : "background:#f8fafc;color:#1e293b;") +
-          '">' +
-          '  <span class="mono" style="width:24px;height:24px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;' +
-          (isSecret ? "background:#ffffff;color:#e03a88;" : "background:#13294b;color:#f4c430;") +
-          '">' + (idx + 1) + "</span>" +
-          "  <span>" + escapeHtml(w) + "</span>" +
-          "</li>"
-        );
-      })
-      .join("");
-
-    var desktopPeekBtn =
-      state.secretWordNumber !== null
-        ? '<button type="button" class="btn btn-soft btn-full" data-action="toggle-board-peek" style="min-height:40px;font-size:12px;margin-top:10px;">' +
-          (ui.boardPeekSecret ? ICONS.eyeOff : ICONS.eye) +
-          "<span>" + escapeHtml(ui.boardPeekSecret ? t.hidePresenterWord : t.peekPresenterWord) + "</span></button>"
-        : "";
-
-    var undoRowBtn =
-      lockedCount > 0
-        ? '<button type="button" class="btn-board-undo" data-action="unlock-last-slot">' +
-          ICONS.undo +
-          "<span>" + escapeHtml(t.undoLastRowBtn) + "</span></button>"
-        : "";
-
     elMain.innerHTML =
-      '<div class="stack-md">' +
-      '  <div class="pinned-words-bar">' +
-      '    <ol class="pinned-words-list">' + pinnedWordsHtml + "</ol>" +
-      peekMiniBtn +
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line tabular"><strong>' + escapeHtml(t.boardTitle) + "</strong><span>·</span><span>" + escapeHtml(presenter ? presenter.name : "") + "</span></div>" +
+      '    <span class="mono" style="font-size:12px;font-weight:800;color:' + (allDone ? "var(--emerald)" : "var(--soft)") + ';">' + (allDone ? escapeHtml(t.all5Filled) : lockedCount + "/5") + "</span>" +
       "  </div>" +
-      '  <div class="grid-main grid-board">' +
-      '    <div class="navy-card" style="padding:10px;">' +
-      '      <div class="board-head">' +
-      '        <div style="display:flex;align-items:center;gap:8px;">' +
-      '          <span class="font-display" style="font-weight:800;color:#ffffff;font-size:14px;">' + escapeHtml(t.boardTitle) + "</span>" +
-      '          <span class="mono" style="font-weight:700;color:#f4c430;">' + escapeHtml(allDone ? t.all5Filled : lockedCount + "/5") + "</span>" +
-      "        </div>" +
-      undoRowBtn +
+      '  <div class="board-words-strip mobile-only">' +
+      '    <ol class="words-compact-list">' + compactWordsHtml + "</ol>" +
+      holdEyeMobile +
+      "  </div>" +
+      '  <div class="board-layout">' +
+      '    <section class="board-frame">' + slotsHtml + "</section>" +
+      '    <aside class="board-side-dock">' +
+      '      <div class="desktop-words-card">' +
+      '        <div class="section-heading">' + escapeHtml(t.taskCardTitle) + "</div>" +
+      '        <ol style="display:flex;flex-direction:column;gap:6px;">' + desktopWordsHtml + "</ol>" +
+      (state.secretWordNumber !== null
+        ? '<button type="button" class="hold-eye-btn" style="width:100%;margin-top:4px;" data-hold-mode="board_peek">' + ICONS.eye + "<span>" + escapeHtml(t.holdPeekShort) + "</span></button>"
+        : "") +
       "      </div>" +
-      '      <div class="stack-sm" style="gap:4px;">' + slotsHtml + "</div>" +
-      "    </div>" +
-      '    <aside class="desktop-sidebar">' +
-      '      <div class="card desktop-words-box">' +
-      '        <ol class="stack-sm" style="gap:6px;">' + desktopWordsHtml + "</ol>" +
-      desktopPeekBtn +
-      "      </div>" +
-      '      <div id="board-scoring-cta" class="stack-sm" style="scroll-margin-top:130px;">' +
-      '        <button type="button" class="btn ' + (allDone ? "btn-pink" : "btn-navy") + ' btn-full" data-action="goto-page" data-page="scoring">' +
-      "          <span>" + escapeHtml(t.goToScoringBtn) + "</span>" +
-      ICONS.arrowRight +
-      "        </button>" +
-      '        <button type="button" class="btn btn-ghost btn-full" data-action="goto-page" data-page="task">' +
-      ICONS.arrowLeft +
-      "          <span>" + escapeHtml(t.backToTaskBtn) + "</span>" +
-      "        </button>" +
-      "      </div>" +
+      deckHtml +
       "    </aside>" +
       "  </div>" +
       "</div>";
   }
 
-  // ---------- Page 4: Scoring & End Screen ----------
-  function renderScoringRulesBullets() {
+  // ---------- Screen 7: Reveal Secret Word ----------
+  function renderRevealScreen() {
     var t = getT();
-    var items = [];
-    if (state.mode === "competitive") {
-      items = [t.compRule1, t.compRule2, t.compRule3, t.compRule4];
-    } else if (state.mode === "coop_talk") {
-      items = [t.coopTalkRule1, t.coopTalkRule2, t.coopTalkRule3];
-    } else {
-      items = [t.coopMindRule1, t.coopMindRule2, t.coopMindRule3];
-    }
-    return (
-      '<ul class="rules-bullets">' +
-      items.map(function (line) { return "<li>" + escapeHtml(line) + "</li>"; }).join("") +
-      "</ul>"
-    );
-  }
-
-  function renderScoringPage() {
-    var t = getT();
-    var totalTurns = state.totalRounds * state.players.length;
-
-    // End of game screen
-    if (state.gameFinished) {
-      var sorted = state.players.slice().sort(function (a, b) { return b.score - a.score; });
-      var topScore = sorted[0] ? sorted[0].score : 0;
-      var winners = sorted.filter(function (p) { return p.score === topScore; });
-
-      var coopTier =
-        state.mode !== "competitive"
-          ? DATA.getCoopRank(state.mode, state.players.length, state.teamScore)
-          : null;
-      var clampedCount = Math.max(2, Math.min(8, state.players.length));
-      var coopTable =
-        state.mode === "coop_talk"
-          ? DATA.COOP_TALK_TABLE[clampedCount]
-          : state.mode === "coop_mind"
-            ? DATA.COOP_MIND_TABLE[clampedCount]
-            : null;
-
-      var heroBody = "";
-      if (state.mode === "competitive") {
-        var winHeadline =
-          winners.length > 1
-            ? t.tiePrefix + " " + winners.map(function (w) { return w.name; }).join(" " + t.andWord + " ")
-            : t.winnerPrefix + " " + (winners[0] ? winners[0].name : "");
-        heroBody =
-          '<h1 class="font-display" style="font-size:28px;font-weight:800;">' + escapeHtml(winHeadline) + "</h1>" +
-          '<p class="tabular" style="font-size:14px;color:#cbd5e1;margin-top:6px;">' +
-          escapeHtml(t.leaderResultPrefix) +
-          ' <strong style="color:#ffffff;">' + topScore + " " + escapeHtml(DATA.pluralize(topScore, "point", state.language)) + "</strong> · " +
-          state.totalRounds + " " + escapeHtml(DATA.pluralize(state.totalRounds, "round", state.language)) + " (" +
-          totalTurns + " " + escapeHtml(DATA.pluralize(totalTurns, "turn", state.language)) + ")</p>";
-      } else {
-        heroBody =
-          '<h1 class="font-display" style="font-size:28px;font-weight:800;color:#f4c430;">' +
-          escapeHtml(coopTier ? t.coopRanks[coopTier.rank - 1] : "") +
-          "</h1>" +
-          '<p class="tabular" style="font-size:15px;color:#e2e8f0;margin-top:6px;">' +
-          escapeHtml(t.teamScoredPrefix) +
-          ' <strong class="mono" style="color:#ffffff;font-size:20px;">' + state.teamScore + "</strong> " +
-          escapeHtml(DATA.pluralize(state.teamScore, "point", state.language)) + " · " +
-          state.players.length + " " + escapeHtml(DATA.pluralize(state.players.length, "player", state.language)) + "</p>";
-      }
-
-      var bottomCard = "";
-      if (state.mode === "competitive") {
-        bottomCard =
-          '<section class="card stack-sm">' +
-          '  <h2 class="section-title">' + escapeHtml(t.finalTableTitle) + "</h2>" +
-          "  <div>" +
-          sorted
-            .map(function (p, idx) {
-              return (
-                '<div class="player-row" style="justify-content:space-between;">' +
-                '  <div style="display:flex;align-items:center;gap:10px;">' +
-                '    <span class="mono" style="width:24px;font-weight:700;color:#94a3b8;">' + (idx + 1) + ".</span>" +
-                '    <span class="color-badge" style="background:' + escapeHtml(p.color) + ';width:32px;height:32px;cursor:default;">' + escapeHtml((p.name || "?").slice(0, 1).toUpperCase()) + "</span>" +
-                '    <strong style="font-size:15px;">' + escapeHtml(p.name) + "</strong>" +
-                "  </div>" +
-                '  <span class="mono" style="font-size:18px;font-weight:800;color:#13294b;">' + p.score + "</span>" +
-                "</div>"
-              );
-            })
-            .join("") +
-          "  </div>" +
-          "</section>";
-      } else if (coopTable) {
-        bottomCard =
-          '<section class="card stack-sm">' +
-          '  <h2 class="section-title">' + escapeHtml(t.coopResultTitle) + " (" + state.players.length + " " + escapeHtml(DATA.pluralize(state.players.length, "player", state.language)) + ")</h2>" +
-          '  <div class="stack-sm" style="gap:6px;">' +
-          coopTable
-            .map(function (tier) {
-              var active = coopTier && coopTier.rank === tier.rank;
-              var range = tier.maxScore === null ? tier.minScore + "+" : tier.minScore + "–" + tier.maxScore;
-              return (
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;' +
-                (active ? "background:#13294b;color:#ffffff;" : "background:#f8fafc;color:#334155;") +
-                '">' +
-                '  <span style="font-size:13px;font-weight:' + (active ? "800;color:#f4c430;" : "600;") + '">' + escapeHtml(t.coopRanks[tier.rank - 1]) + "</span>" +
-                '  <span class="mono" style="font-size:13px;font-weight:800;flex-shrink:0;">' + range + "</span>" +
-                "</div>"
-              );
-            })
-            .join("") +
-          "  </div>" +
-          "</section>";
-      }
-
-      elMain.innerHTML =
-        '<div class="stack-lg">' +
-        '  <section class="navy-card stack-md" style="padding:24px;">' +
-        '    <div style="display:flex;align-items:center;gap:10px;color:#f4c430;font-weight:700;font-size:14px;">' +
-        ICONS.trophy +
-        "      <span>" + escapeHtml(t.gameFinishedBadge) + "</span>" +
-        "    </div>" +
-        "    <div>" + heroBody + "</div>" +
-        '    <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:6px;">' +
-        '      <button type="button" class="btn btn-pink" data-action="start-game">' + escapeHtml(t.playAgainBtn) + "</button>" +
-        '      <button type="button" class="btn" data-action="goto-page" data-page="setup" style="background:rgba(255,255,255,0.14);color:#ffffff;">' + escapeHtml(t.changeSettingsBtn) + "</button>" +
-        "    </div>" +
-        "  </section>" +
-        bottomCard +
-        "</div>";
-      return;
-    }
-
-    // Active Scoring Screen
     var presenter = state.players[state.presenterIndex];
     var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
-    var yellowBonuses = DATA.getYellowBoardBonuses(state.players.length);
+    var hasSecret = state.secretWordNumber !== null;
+    var secretText = hasSecret ? words[state.secretWordNumber - 1] || "" : "";
 
-    var hasAnyDeltas =
-      state.mode === "competitive"
-        ? Object.keys(state.currentTurnDeltas).some(function (k) { return (state.currentTurnDeltas[k] || 0) !== 0; })
-        : state.currentTurnTeamDelta !== 0;
+    var centerHtml = "";
+    var primaryCta = "";
 
-    var revealLeft = "";
-    if (state.secretWordNumber === null) {
-      revealLeft = '<p style="font-size:12px;color:#cbd5e1;margin-top:3px;">' + escapeHtml(t.secretNotChosen) + "</p>";
-    } else if (ui.scoringWordRevealed) {
-      revealLeft =
-        '<div class="font-display" style="font-size:21px;font-weight:800;color:#f4c430;margin-top:2px;">#' +
-        state.secretWordNumber +
-        " — " +
-        escapeHtml(words[state.secretWordNumber - 1] || "") +
+    if (!hasSecret) {
+      centerHtml =
+        '<div class="reveal-hero-card">' +
+        '  <div class="reveal-number-badge">?</div>' +
+        '  <h1 class="font-display" style="font-size:22px;font-weight:800;">' + escapeHtml(t.revealPageTitle) + "</h1>" +
+        '  <p style="font-size:13px;color:#cbd5e1;line-height:1.45;">' + escapeHtml(t.secretNotChosen) + "</p>" +
         "</div>";
+      primaryCta =
+        '<button type="button" class="btn btn-soft btn-primary-grow" data-action="goto" data-page="scoring"><span>' + escapeHtml(t.skipRevealBtn) + "</span>" + ICONS.arrowRight + "</button>";
+    } else if (!ui.revealOpened) {
+      centerHtml =
+        '<div class="reveal-hero-card">' +
+        '  <div class="reveal-number-badge">?</div>' +
+        '  <h1 class="font-display" style="font-size:23px;font-weight:800;">' + escapeHtml(t.revealPageTitle) + "</h1>" +
+        '  <p style="font-size:13px;color:#cbd5e1;line-height:1.45;max-width:30ch;">' + escapeHtml(t.revealPageSubtitle) + "</p>" +
+        '  <div style="width:100%;margin-top:8px;">' +
+        '    <button type="button" class="hold-btn is-warm" data-hold-mode="reveal_open">' +
+        '      <span class="hold-btn-fill"></span>' +
+        '      <span class="hold-btn-content">' + ICONS.fingerprint + "<span>" + escapeHtml(t.holdToOpenAll) + "</span></span>" +
+        "    </button>" +
+        "  </div>" +
+        "</div>";
+      primaryCta =
+        '<button type="button" class="btn btn-neutral btn-primary-grow" data-action="goto" data-page="scoring"><span>' + escapeHtml(t.goToScoringBtn) + "</span>" + ICONS.arrowRight + "</button>";
     } else {
-      revealLeft = '<div class="font-display" style="font-size:15px;font-weight:800;margin-top:2px;">' + escapeHtml(t.tokenFaceDownTitle) + "</div>";
+      centerHtml =
+        '<div class="reveal-hero-card is-opened">' +
+        '  <div class="reveal-number-badge tabular">#' + state.secretWordNumber + "</div>" +
+        '  <div style="font-size:12px;font-weight:700;color:#cbd5e1;">' + escapeHtml(t.revealedWordCaption) + "</div>" +
+        '  <div class="reveal-word-big">' + escapeHtml(secretText) + "</div>" +
+        "</div>";
+      primaryCta =
+        '<button type="button" class="btn btn-soft btn-primary-grow btn-lg" data-action="goto" data-page="scoring"><span>' + escapeHtml(t.goToScoringBtn) + "</span>" + ICONS.arrowRight + "</button>";
     }
 
-    var revealBtn =
-      state.secretWordNumber !== null
-        ? '<button type="button" class="btn ' + (ui.scoringWordRevealed ? "" : "btn-yellow") + '" data-action="toggle-scoring-reveal" style="' +
-          (ui.scoringWordRevealed ? "background:rgba(255,255,255,0.16);color:#ffffff;" : "") +
-          'min-height:42px;padding:8px 13px;font-size:12px;flex-shrink:0;">' +
-          (ui.scoringWordRevealed ? ICONS.eyeOff : ICONS.eye) +
-          "<span>" + escapeHtml(ui.scoringWordRevealed ? t.hideShort : t.revealSecretBtn) + "</span></button>"
-        : "";
+    elMain.innerHTML =
+      '<div class="screen">' +
+      '  <div class="screen-meta-bar">' +
+      '    <div class="meta-line"><strong>' + escapeHtml(presenter ? presenter.name : "") + "</strong><span>·</span><span>" + escapeHtml(t.revealPageTitle) + "</span></div>" +
+      "  </div>" +
+      '  <div class="reveal-stage">' + centerHtml + "</div>" +
+      '  <div class="screen-footer">' +
+      '    <div class="footer-row">' +
+      '      <button type="button" class="btn btn-neutral btn-back" data-action="goto" data-page="board">' + ICONS.arrowLeft + "<span>" + escapeHtml(t.backToBoardBtn) + "</span></button>" +
+      primaryCta +
+      "    </div>" +
+      "  </div>" +
+      "</div>";
+  }
 
-    var resetTurnBtn = hasAnyDeltas
-      ? '<button type="button" class="btn btn-soft" data-action="reset-turn-deltas" style="min-height:36px;padding:6px 10px;font-size:12px;">' +
-        ICONS.reset +
-        "<span>" + escapeHtml(t.resetTurnDeltasBtn) + "</span></button>"
-      : "";
+  // ---------- Screen 8: Scoring (Click-to-Score Auto + Manual Fallback) ----------
+  function renderScoringScreen() {
+    var t = getT();
+    var totalTurns = state.totalRounds * state.players.length;
+    var words = DATA.getTaskWords(state.activeTaskCard, state.cardSide, state.language);
+    var yellowBonuses = DATA.getYellowBoardBonuses(state.players.length);
+    var isFinal = state.currentTurnInGame >= totalTurns;
+    var isAuto = state.scoringMode !== "manual";
 
-    var scorePanelHtml = "";
+    var hasDeltas =
+      state.mode === "competitive"
+        ? Object.keys(state.currentTurnDeltas).some(function (k) { return (state.currentTurnDeltas[k] || 0) !== 0; }) || state.autoNobodyGuessed
+        : state.currentTurnTeamDelta !== 0 || state.autoCoopTalkSlot !== null || state.autoNobodyGuessed;
+
+    var wordBannerText =
+      state.secretWordNumber !== null && ui.revealOpened
+        ? "#" + state.secretWordNumber + " — " + (words[state.secretWordNumber - 1] || "")
+        : t.scoringTitle;
+
+    var modeSwitchHtml =
+      '<div class="score-mode-switch">' +
+      '  <button type="button" class="score-mode-btn' + (isAuto ? " is-active" : "") + '" data-action="set-scoring-mode" data-mode="auto">' + escapeHtml(t.scoringAutoTab) + "</button>" +
+      '  <button type="button" class="score-mode-btn' + (!isAuto ? " is-active" : "") + '" data-action="set-scoring-mode" data-mode="manual">' + escapeHtml(t.scoringManualTab) + "</button>" +
+      "</div>";
+
+    var cardTopBar =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">' +
+      modeSwitchHtml +
+      (hasDeltas
+        ? '<button type="button" class="btn btn-neutral btn-sm" style="min-height:32px;padding:4px 10px;font-size:12px;" data-action="reset-turn-deltas">' + escapeHtml(t.resetTurnDeltasBtn) + "</button>"
+        : '<div class="muted-text tabular" style="font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(state.mode === "coop_talk" ? "6 · 4 · 2 · 1 · 0" : yellowBonuses.join(" · ")) + "</div>") +
+      "</div>";
+
+    var bodyHtml = "";
     if (state.mode === "competitive") {
-      var rowsHtml = state.players
-        .map(function (player, idx) {
-          var isPres = idx === state.presenterIndex;
-          var delta = state.currentTurnDeltas[player.id] || 0;
-          var deltaCls = delta > 0 ? "pos" : delta < 0 ? "neg" : "zero";
-
-          var btnsHtml = PLAYER_DELTA_BUTTONS.map(function (d) {
-            var cls =
-              d < 0
-                ? "delta-minus"
-                : d === 1
-                  ? "delta-p1"
-                  : d === 2
-                    ? "delta-p2"
-                    : "delta-p3";
-            var disabled = d < 0 && player.score <= 0 ? " disabled" : "";
+      if (isAuto) {
+        var presenter = state.players[state.presenterIndex];
+        var guessers = state.players.filter(function (pl, idx) { return idx !== state.presenterIndex; });
+        var guessTilesHtml = guessers
+          .map(function (player) {
+            var orderIdx = state.autoGuessOrder.indexOf(player.id);
+            var isPicked = orderIdx !== -1;
+            var earned = isPicked ? yellowBonuses[Math.min(orderIdx, yellowBonuses.length - 1)] : 0;
             return (
-              '<button type="button" class="delta-btn ' + cls + '" data-action="adj-player" data-id="' + escapeHtml(player.id) + '" data-delta="' + d + '"' + disabled + ">" +
-              (d > 0 ? "+" + d : String(d)) +
+              '<button type="button" class="auto-player-tile' + (isPicked ? " is-picked" : "") + '" data-action="auto-toggle-guesser" data-id="' + escapeHtml(player.id) + '">' +
+              (isPicked ? '<span class="auto-order-badge">#' + (orderIdx + 1) + "</span>" : "") +
+              '  <div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+              '    <span class="color-dot-btn" style="background:' + escapeHtml(player.color) + ';width:30px;height:30px;border-radius:9px;font-size:13px;cursor:inherit;">' + escapeHtml((player.name || "?").slice(0, 1).toUpperCase()) + "</span>" +
+              '    <div style="min-width:0;">' +
+              '      <div style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(player.name) + "</div>" +
+              '      <div class="muted-text mono" style="font-size:11px;">' + escapeHtml(t.totalCol) + ": " + player.score + "</div>" +
+              "    </div>" +
+              "  </div>" +
+              '  <span class="mono ' + (isPicked ? "pos" : "zero") + '" style="font-size:15px;font-weight:800;flex-shrink:0;">' + (isPicked ? "+" + earned : "0") + "</span>" +
+              "</button>"
+            );
+          })
+          .join("");
+
+        var presDelta = presenter ? state.currentTurnDeltas[presenter.id] || 0 : 0;
+        var presCls = presDelta > 0 ? "pos" : presDelta < 0 ? "neg" : "zero";
+        var presNote =
+          state.autoGuessOrder.length >= guessers.length && guessers.length > 0
+            ? t.autoPresenterAllBonus
+            : state.autoGuessOrder.length > 0
+              ? t.autoPresenterSome + ": " + state.autoGuessOrder.length + "/" + guessers.length
+              : state.autoNobodyGuessed
+                ? t.autoNobodyActive
+                : t.autoPresenterWait;
+
+        bodyHtml =
+          '<section class="scoring-list-card">' +
+          cardTopBar +
+          '  <div class="auto-scoring-wrap">' +
+          '    <div class="muted-text" style="font-weight:600;">' + escapeHtml(t.autoCompHint) + "</div>" +
+          '    <div class="scoring-scroll" style="padding-top:6px;">' +
+          '      <div class="auto-players-grid">' + guessTilesHtml + "</div>" +
+          "    </div>" +
+          '    <button type="button" class="auto-nobody-btn' + (state.autoNobodyGuessed ? " is-active" : "") + '" data-action="auto-toggle-nobody">' +
+          escapeHtml(t.autoNobodyBtn) +
+          "    </button>" +
+          (presenter
+            ? '<div class="auto-presenter-bar">' +
+              '  <div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+              '    <span class="color-dot-btn" style="background:' + escapeHtml(presenter.color) + ';width:30px;height:30px;border-radius:9px;font-size:12px;cursor:default;">' + escapeHtml((presenter.name || "?").slice(0, 1).toUpperCase()) + "</span>" +
+              '    <div style="min-width:0;">' +
+              '      <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(presenter.name) + ' <span style="font-size:11px;color:var(--soft);">· ' + escapeHtml(t.presenter) + "</span></div>" +
+              '      <div class="muted-text" style="font-size:11px;">' + escapeHtml(presNote) + "</div>" +
+              "    </div>" +
+              "  </div>" +
+              '  <div style="display:flex;align-items:baseline;gap:10px;flex-shrink:0;">' +
+              '    <span class="mono ' + presCls + '" style="font-size:14px;font-weight:800;">' + formatDelta(presDelta) + "</span>" +
+              '    <span class="mono" style="font-size:19px;font-weight:800;color:var(--text-strong);">' + presenter.score + "</span>" +
+              "  </div>" +
+              "</div>"
+            : "") +
+          "  </div>" +
+          "</section>";
+      } else {
+        var rowsHtml = state.players
+          .map(function (player, idx) {
+            var isPres = idx === state.presenterIndex;
+            var delta = state.currentTurnDeltas[player.id] || 0;
+            var dCls = delta > 0 ? "pos" : delta < 0 ? "neg" : "zero";
+            var btns = PLAYER_DELTA_BUTTONS.map(function (d) {
+              var cls = d < 0 ? "delta-minus" : d === 1 ? "delta-p1" : d === 2 ? "delta-p2" : "delta-p3";
+              var dis = d < 0 && player.score <= 0 ? " disabled" : "";
+              return (
+                '<button type="button" class="delta-btn ' + cls + '" data-action="adj-player" data-id="' + escapeHtml(player.id) + '" data-delta="' + d + '"' + dis + ">" +
+                (d > 0 ? "+" + d : String(d)) +
+                "</button>"
+              );
+            }).join("");
+
+            return (
+              '<div class="score-row">' +
+              '  <div class="score-row-top">' +
+              '    <div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+              '      <span class="color-dot-btn" style="background:' + escapeHtml(player.color) + ';width:30px;height:30px;border-radius:9px;font-size:12px;cursor:default;">' + (idx + 1) + "</span>" +
+              '      <div style="min-width:0;">' +
+              '        <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(player.name) + (isPres ? ' <span style="font-size:11px;color:var(--soft);">· ' + escapeHtml(t.presenter) + "</span>" : "") + "</div>" +
+              "      </div>" +
+              "    </div>" +
+              '    <div style="display:flex;align-items:baseline;gap:12px;flex-shrink:0;">' +
+              '      <span class="mono ' + dCls + '" style="font-size:13px;font-weight:800;">' + formatDelta(delta) + "</span>" +
+              '      <span class="mono" style="font-size:20px;font-weight:800;color:var(--text-strong);min-width:26px;text-align:right;">' + player.score + "</span>" +
+              "    </div>" +
+              "  </div>" +
+              '  <div class="delta-grid-4">' + btns + "</div>" +
+              "</div>"
+            );
+          })
+          .join("");
+
+        bodyHtml =
+          '<section class="scoring-list-card">' +
+          cardTopBar +
+          '  <div class="scoring-scroll">' + rowsHtml + "</div>" +
+          "</section>";
+      }
+    } else {
+      var curRank = DATA.getCoopRank(state.mode, state.players.length, state.teamScore);
+      var tdCls = state.currentTurnTeamDelta > 0 ? "pos" : state.currentTurnTeamDelta < 0 ? "neg" : "zero";
+
+      if (isAuto) {
+        var compactTeamStrip =
+          '<div class="auto-presenter-bar tabular">' +
+          '  <div>' +
+          '    <div class="muted-text" style="font-size:11px;">' + escapeHtml(t.teamPanelTitle) + "</div>" +
+          '    <div class="font-display" style="font-size:13.5px;font-weight:800;color:var(--cobalt);">' + escapeHtml(t.coopRanks[curRank.rank - 1]) + "</div>" +
+          "  </div>" +
+          '  <div style="display:flex;align-items:baseline;gap:10px;flex-shrink:0;">' +
+          '    <span class="mono ' + tdCls + '" style="font-size:15px;font-weight:800;">' + formatDelta(state.currentTurnTeamDelta) + "</span>" +
+          '    <span class="mono" style="font-size:22px;font-weight:800;color:var(--text-strong);">' + state.teamScore + "</span>" +
+          "  </div>" +
+          "</div>";
+
+        if (state.mode === "coop_talk") {
+          var talkSlotsHtml = COOP_TALK_SLOTS.map(function (pts, sIdx) {
+            var sel = state.autoCoopTalkSlot === sIdx;
+            return (
+              '<button type="button" class="auto-talk-slot' + (sel ? " is-selected" : "") + '" data-action="auto-talk-slot" data-slot="' + sIdx + '">' +
+              '  <span style="font-size:14px;font-weight:800;">' + (sIdx + 1) + " " + escapeHtml(t.autoTalkPlace) + "</span>" +
+              '  <span class="mono ' + (pts > 0 ? "pos" : "zero") + '" style="font-size:17px;font-weight:800;">' + (pts > 0 ? "+" + pts : "0") + "</span>" +
               "</button>"
             );
           }).join("");
 
-          return (
-            '<div class="score-row">' +
-            '  <div class="score-row-top">' +
-            '    <div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-            '      <span class="color-badge" style="background:' + escapeHtml(player.color) + ';width:32px;height:32px;font-size:13px;cursor:default;">' + (idx + 1) + "</span>" +
-            '      <div style="min-width:0;">' +
-            '        <div style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(player.name) + "</div>" +
-            (isPres ? '<div style="font-size:11px;font-weight:700;color:#e03a88;">' + escapeHtml(t.presenter) + "</div>" : "") +
-            "      </div>" +
-            "    </div>" +
-            '    <div class="score-metrics tabular">' +
-            "      <div>" +
-            '        <div style="font-size:10px;color:#94a3b8;">' + escapeHtml(t.thisTurnCol) + "</div>" +
-            '        <div class="mono ' + deltaCls + '" style="font-size:14px;font-weight:800;">' + formatDelta(delta) + "</div>" +
-            "      </div>" +
-            '      <div style="min-width:38px;">' +
-            '        <div style="font-size:10px;color:#94a3b8;">' + escapeHtml(t.totalCol) + "</div>" +
-            '        <div class="mono" style="font-size:21px;font-weight:800;color:#13294b;">' + player.score + "</div>" +
-            "      </div>" +
-            "    </div>" +
+          bodyHtml =
+            '<section class="scoring-list-card">' +
+            cardTopBar +
+            '  <div class="auto-scoring-wrap">' +
+            '    <div class="muted-text" style="font-weight:600;">' + escapeHtml(t.autoTalkHint) + "</div>" +
+            '    <div class="scoring-scroll"><div class="auto-talk-list">' + talkSlotsHtml + "</div></div>" +
+            compactTeamStrip +
             "  </div>" +
-            '  <div class="delta-grid-4">' + btnsHtml + "</div>" +
-            "</div>"
-          );
-        })
-        .join("");
+            "</section>";
+        } else {
+          var mindSlotsHtml = yellowBonuses
+            .map(function (pts, sIdx) {
+              var sel = state.autoCoopMindSlots.indexOf(sIdx) !== -1;
+              return (
+                '<button type="button" class="auto-mind-slot' + (sel ? " is-selected" : "") + '" data-action="auto-mind-slot" data-slot="' + sIdx + '">' +
+                '  <span class="muted-text mono" style="font-size:11px;">#' + (sIdx + 1) + "</span>" +
+                '  <span class="mono" style="font-size:18px;font-weight:800;">+' + pts + "</span>" +
+                "</button>"
+              );
+            })
+            .join("");
 
-      scorePanelHtml =
-        '<section id="score-table-section" class="card stack-md" style="scroll-margin-top:76px;">' +
-        '  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-        "    <div>" +
-        '      <h1 class="section-title" style="font-size:18px;">' + escapeHtml(t.scoreTableTitle) + "</h1>" +
-        '      <p class="muted tabular">' + escapeHtml(t.yellowBoardBonuses + ": " + yellowBonuses.join(" · ")) + "</p>" +
-        "    </div>" +
-        resetTurnBtn +
-        "  </div>" +
-        "  <div>" + rowsHtml + "</div>" +
-        "</section>";
-    } else {
-      var teamBtns = state.mode === "coop_talk" ? COOP_TALK_DELTA_BUTTONS : COOP_MIND_DELTA_BUTTONS;
-      var curRank = DATA.getCoopRank(state.mode, state.players.length, state.teamScore);
-      var tdCls = state.currentTurnTeamDelta > 0 ? "pos" : state.currentTurnTeamDelta < 0 ? "neg" : "zero";
-
-      var teamBtnsHtml = teamBtns
-        .map(function (d) {
-          var cls = d < 0 ? "delta-minus" : d >= 4 ? "delta-blue" : "delta-p1";
-          var disabled = d < 0 && state.teamScore <= 0 ? " disabled" : "";
-          return (
-            '<button type="button" class="delta-btn ' + cls + '" data-action="adj-team" data-delta="' + d + '"' + disabled + ">" +
-            (d > 0 ? "+" + d : String(d)) +
-            "</button>"
-          );
-        })
-        .join("");
-
-      scorePanelHtml =
-        '<section id="score-table-section" class="card stack-md" style="scroll-margin-top:76px;">' +
-        '  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
-        "    <div>" +
-        '      <h1 class="section-title" style="font-size:18px;">' + escapeHtml(t.teamPanelTitle) + "</h1>" +
-        '      <p class="muted tabular">' + escapeHtml(state.mode === "coop_talk" ? t.blueBoardBonuses : t.yellowBoardBonuses + ": " + yellowBonuses.join(" · ")) + "</p>" +
-        "    </div>" +
-        resetTurnBtn +
-        "  </div>" +
-        '  <div class="coop-score-box tabular">' +
-        "    <div>" +
-        '      <div class="muted">' + escapeHtml(t.thisTurnCol) + "</div>" +
-        '      <div class="mono ' + tdCls + '" style="font-size:30px;font-weight:800;margin-top:2px;">' + formatDelta(state.currentTurnTeamDelta) + "</div>" +
-        "    </div>" +
-        '    <div style="text-align:right;">' +
-        '      <div class="muted">' + escapeHtml(t.totalCol) + "</div>" +
-        '      <div class="mono" style="font-size:30px;font-weight:800;color:#13294b;margin-top:2px;">' + state.teamScore + "</div>" +
-        "    </div>" +
-        "  </div>" +
-        '  <div class="delta-grid-5">' + teamBtnsHtml + "</div>" +
-        '  <div style="padding-top:10px;border-top:1px solid #f1f5f9;">' +
-        '    <div class="muted">' + escapeHtml(t.currentRankLabel) + "</div>" +
-        '    <div class="font-display" style="font-size:15px;font-weight:800;color:#2563eb;margin-top:2px;">' + escapeHtml(t.coopRanks[curRank.rank - 1]) + "</div>" +
-        "  </div>" +
-        "</section>";
-    }
-
-    var isFinal = state.currentTurnInGame >= totalTurns;
-    var nextSideLabel = state.cardSide === "A" ? t.sideB : t.sideA;
-    var nextHint = isFinal
-      ? t.turnCompleteHintFinal
-      : state.cardsUsedCount === 0
-        ? t.turnCompleteHintFlipPrefix + " " + nextSideLabel + "."
-        : t.turnCompleteHintDraw;
-
-    var isUnrevealed = state.secretWordNumber !== null && !ui.scoringWordRevealed;
-    var confirmMessage =
-      isUnrevealed && !hasAnyDeltas
-        ? t.confirmNextTurnBoth
-        : isUnrevealed
-          ? t.confirmNextTurnUnrevealed
-          : t.confirmNextTurnNoPoints;
-
-    var nextTurnCtaHtml = ui.scoringConfirmAdvance
-      ? '<div class="confirm-card">' +
-        '  <div style="display:flex;align-items:flex-start;gap:10px;">' +
-        '    <span style="color:#d97706;flex-shrink:0;margin-top:2px;">' + ICONS.alert + "</span>" +
-        '    <p style="font-size:13px;font-weight:600;line-height:1.4;">' + escapeHtml(confirmMessage) + "</p>" +
-        "  </div>" +
-        '  <div class="grid-2btn">' +
-        '    <button type="button" class="btn btn-outline" data-action="cancel-next-turn" style="border-color:#fcd34d;font-size:13px;">' + escapeHtml(t.cancelBtn) + "</button>" +
-        '    <button type="button" class="btn btn-pink" data-action="confirm-next-turn" style="font-size:13px;">' + escapeHtml(t.confirmNextTurnBtn) + "</button>" +
-        "  </div>" +
-        "</div>"
-      : '<button type="button" class="btn btn-pink btn-full" data-action="next-turn">' +
-        "  <span>" + escapeHtml(isFinal ? t.finishGameBtn : t.nextTurnBtn) + "</span>" +
-        ICONS.arrowRight +
-        "</button>";
-
-    var historySection = "";
-    if (state.history.length > 0) {
-      var histItems = state.history
-        .map(function (item) {
-          return (
-            '<div class="player-row" style="justify-content:space-between;font-size:12px;">' +
-            '  <div style="min-width:0;">' +
-            '    <div style="font-weight:700;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-            escapeHtml(t.turn + " " + item.turnNumber + " · " + item.presenterName + " — «" + item.secretWord + "»") +
-            "    </div>" +
-            '    <div class="muted tabular">' + escapeHtml(t.round + " " + item.roundNumber + " · " + t.sideLabel + " " + (item.cardSide === "A" ? t.sideA : t.sideB)) + "</div>" +
+          bodyHtml =
+            '<section class="scoring-list-card">' +
+            cardTopBar +
+            '  <div class="auto-scoring-wrap">' +
+            '    <div class="muted-text" style="font-weight:600;">' + escapeHtml(t.autoMindHint) + "</div>" +
+            '    <div class="scoring-scroll"><div class="auto-mind-grid">' + mindSlotsHtml + "</div></div>" +
+            '    <button type="button" class="auto-nobody-btn' + (state.autoNobodyGuessed ? " is-active" : "") + '" data-action="auto-toggle-nobody">' +
+            escapeHtml(t.autoMindZeroBtn) +
+            "    </button>" +
+            compactTeamStrip +
             "  </div>" +
-            '  <span class="mono" style="font-weight:800;color:#13294b;flex-shrink:0;">' + escapeHtml(item.pointsSummary) + "</span>" +
-            "</div>"
-          );
-        })
-        .join("");
+            "</section>";
+        }
+      } else {
+        var teamBtns = state.mode === "coop_talk" ? COOP_TALK_DELTA_BUTTONS : COOP_MIND_DELTA_BUTTONS;
+        var teamBtnsHtml = teamBtns
+          .map(function (d) {
+            var cls = d < 0 ? "delta-minus" : d >= 4 ? "delta-cobalt" : "delta-p1";
+            var dis = d < 0 && state.teamScore <= 0 ? " disabled" : "";
+            return (
+              '<button type="button" class="delta-btn ' + cls + '" data-action="adj-team" data-delta="' + d + '"' + dis + ">" +
+              (d > 0 ? "+" + d : String(d)) +
+              "</button>"
+            );
+          })
+          .join("");
 
-      historySection =
-        '<section class="accordion-card">' +
-        '  <button type="button" class="accordion-trigger" data-action="toggle-history-acc">' +
-        "    <span>" + escapeHtml(t.historyTitle) + " (" + state.history.length + ")</span>" +
-        '    <span class="accordion-chevron">' + (ui.scoringHistoryOpenMobile ? ICONS.chevronUp : ICONS.chevronDown) + "</span>" +
-        "  </button>" +
-        '  <div class="accordion-body' + (ui.scoringHistoryOpenMobile ? "" : " mobile-collapsed hidden") + '" style="max-height:260px;overflow-y:auto;">' +
-        histItems +
-        "  </div>" +
-        "</section>";
+        bodyHtml =
+          '<section class="scoring-list-card">' +
+          cardTopBar +
+          '  <div class="coop-big-panel">' +
+          '    <div class="coop-metric-row tabular">' +
+          '      <div class="coop-metric-box">' +
+          '        <div class="muted-text">' + escapeHtml(t.thisTurnCol) + "</div>" +
+          '        <div class="mono ' + tdCls + '" style="font-size:34px;font-weight:800;margin-top:4px;">' + formatDelta(state.currentTurnTeamDelta) + "</div>" +
+          "      </div>" +
+          '      <div class="coop-metric-box">' +
+          '        <div class="muted-text">' + escapeHtml(t.totalCol) + "</div>" +
+          '        <div class="mono" style="font-size:34px;font-weight:800;color:var(--text-strong);margin-top:4px;">' + state.teamScore + "</div>" +
+          "      </div>" +
+          "    </div>" +
+          '    <div class="delta-grid-5">' + teamBtnsHtml + "</div>" +
+          '    <div style="text-align:center;">' +
+          '      <div class="muted-text">' + escapeHtml(t.currentRankLabel) + "</div>" +
+          '      <div class="font-display" style="font-size:16px;font-weight:800;color:var(--cobalt);margin-top:3px;">' + escapeHtml(t.coopRanks[curRank.rank - 1]) + "</div>" +
+          "    </div>" +
+          "  </div>" +
+          "</section>";
+      }
     }
 
     elMain.innerHTML =
-      '<div class="grid-main">' +
-      '  <div class="stack-md">' +
-      '    <section class="reveal-bar">' +
-      '      <div style="min-width:0;">' +
-      '        <div style="font-size:11px;color:#cbd5e1;font-weight:600;">' + escapeHtml(t.revealSecretTitle + " · " + (presenter ? presenter.name : "")) + "</div>" +
-      revealLeft +
-      "      </div>" +
-      revealBtn +
-      "    </section>" +
-      scorePanelHtml +
-      '    <div class="stack-sm">' +
-      nextTurnCtaHtml +
-      '      <p class="muted" style="text-align:center;padding:0 8px;">' + escapeHtml(nextHint) + "</p>" +
-      '      <button type="button" class="btn btn-ghost btn-full" data-action="goto-page" data-page="board">' +
-      ICONS.arrowLeft +
-      "        <span>" + escapeHtml(t.backToBoardBtn) + "</span>" +
-      "      </button>" +
+      '<div class="screen">' +
+      '  <div class="scoring-banner">' +
+      '    <div style="min-width:0;">' +
+      '      <div class="tabular" style="font-size:11px;color:#cbd5e1;font-weight:600;">' + escapeHtml(t.turn) + " " + state.currentTurnInGame + "/" + totalTurns + " · " + escapeHtml(t.modes[state.mode].title) + "</div>" +
+      '      <div class="font-display" style="font-size:17px;font-weight:800;color:var(--warm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(wordBannerText) + "</div>" +
+      "    </div>" +
+      '    <button type="button" class="card-mini-btn" data-action="open-scoring-rules">' + ICONS.help + "<span>" + escapeHtml(t.scoringRulesBtn) + "</span></button>" +
+      "  </div>" +
+      bodyHtml +
+      '  <div class="screen-footer">' +
+      '    <div class="footer-row">' +
+      '      <button type="button" class="btn btn-neutral btn-back" data-action="goto" data-page="board">' + ICONS.arrowLeft + "<span>" + escapeHtml(t.backToBoardBtn) + "</span></button>" +
+      '      <button type="button" class="btn btn-soft btn-primary-grow" data-action="finish-turn"><span>' + escapeHtml(isFinal ? t.finishGameBtn : t.nextTurnBtn) + "</span>" + ICONS.arrowRight + "</button>" +
       "    </div>" +
       "  </div>" +
-      '  <aside class="stack-md">' +
-      '    <section class="accordion-card">' +
-      '      <button type="button" class="accordion-trigger" data-action="toggle-rules-acc">' +
-      "        <span>" + escapeHtml(t.scoringRulesTitle + " · " + t.modes[state.mode].title) + "</span>" +
-      '        <span class="accordion-chevron">' + (ui.scoringRulesOpenMobile ? ICONS.chevronUp : ICONS.chevronDown) + "</span>" +
-      "      </button>" +
-      '      <div class="accordion-body' + (ui.scoringRulesOpenMobile ? "" : " mobile-collapsed hidden") + '">' +
-      renderScoringRulesBullets() +
-      "      </div>" +
-      "    </section>" +
-      historySection +
-      "  </aside>" +
       "</div>";
   }
 
-  // ---------- Page 5: Rules & Custom Decks ----------
+  // ---------- Screen 9: Victory Celebration ----------
+  function renderVictoryScreen() {
+    var t = getT();
+    var sorted = state.players.slice().sort(function (a, b) { return b.score - a.score; });
+    var topScore = sorted[0] ? sorted[0].score : 0;
+    var winners = sorted.filter(function (p) { return p.score === topScore; });
+    var coopTier = state.mode !== "competitive" ? DATA.getCoopRank(state.mode, state.players.length, state.teamScore) : null;
+    var clampedCount = Math.max(2, Math.min(8, state.players.length));
+    var coopTable =
+      state.mode === "coop_talk"
+        ? DATA.COOP_TALK_TABLE[clampedCount]
+        : state.mode === "coop_mind"
+          ? DATA.COOP_MIND_TABLE[clampedCount]
+          : null;
+
+    var heroTitle = "";
+    var heroSub = "";
+    if (state.mode === "competitive") {
+      heroTitle =
+        winners.length > 1
+          ? t.tiePrefix + ": " + winners.map(function (w) { return w.name; }).join(" " + t.andWord + " ")
+          : winners[0]
+            ? winners[0].name
+            : "";
+      heroSub = t.leaderResultPrefix + " " + topScore + " " + DATA.pluralize(topScore, "point", state.language);
+    } else {
+      heroTitle = coopTier ? t.coopRanks[coopTier.rank - 1] : "";
+      heroSub = t.teamScoredPrefix + " " + state.teamScore + " " + DATA.pluralize(state.teamScore, "point", state.language);
+    }
+
+    var listHtml = "";
+    if (state.mode === "competitive") {
+      listHtml = sorted
+        .map(function (p, idx) {
+          var isFirst = p.score === topScore;
+          return (
+            '<div class="standing-row' + (isFirst ? " is-first" : "") + '" style="animation-delay:' + (idx * 65) + 'ms;">' +
+            '  <div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+            '    <span class="mono" style="width:22px;font-weight:800;color:var(--ink-muted);">' + (idx + 1) + ".</span>" +
+            '    <span class="color-dot-btn" style="background:' + escapeHtml(p.color) + ';width:30px;height:30px;border-radius:9px;font-size:13px;cursor:default;">' + escapeHtml((p.name || "?").slice(0, 1).toUpperCase()) + "</span>" +
+            '    <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(p.name) + "</strong>" +
+            "  </div>" +
+            '  <span class="mono" style="font-size:18px;font-weight:800;color:var(--text-strong);">' + p.score + "</span>" +
+            "</div>"
+          );
+        })
+        .join("");
+    } else if (coopTable) {
+      listHtml = coopTable
+        .map(function (tier, idx) {
+          var active = coopTier && coopTier.rank === tier.rank;
+          var range = tier.maxScore === null ? tier.minScore + "+" : tier.minScore + "–" + tier.maxScore;
+          return (
+            '<div class="standing-row' + (active ? " is-rank-active" : "") + '" style="animation-delay:' + (idx * 60) + 'ms;">' +
+            '  <span style="font-size:13px;font-weight:' + (active ? "800;color:var(--warm);" : "600;") + '">' + escapeHtml(t.coopRanks[tier.rank - 1]) + "</span>" +
+            '  <span class="mono" style="font-size:13px;font-weight:800;flex-shrink:0;">' + range + "</span>" +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+
+    elMain.innerHTML =
+      '<div class="screen">' +
+      '  <div class="victory-layout">' +
+      '    <section class="victory-hero">' +
+      '      <div class="victory-trophy-wrap">' + ICONS.trophy + "</div>" +
+      '      <div style="font-size:12px;font-weight:800;color:var(--warm);">' + escapeHtml(t.gameFinishedBadge) + "</div>" +
+      '      <h1 class="victory-title">' + escapeHtml(heroTitle) + "</h1>" +
+      '      <p class="victory-score-sub tabular">' + escapeHtml(heroSub) + "</p>" +
+      "    </section>" +
+      '    <section class="victory-standings">' +
+      '      <div class="section-heading">' + escapeHtml(state.mode === "competitive" ? t.finalTableTitle : t.coopResultTitle) + "</div>" +
+      '      <div class="scoring-scroll" style="display:flex;flex-direction:column;gap:6px;">' + listHtml + "</div>" +
+      "    </section>" +
+      "  </div>" +
+      '  <div class="screen-footer">' +
+      '    <div class="footer-row">' +
+      '      <button type="button" class="btn btn-neutral btn-back" data-action="victory-home">' + ICONS.home + "<span>" + escapeHtml(t.toHomeBtn) + "</span></button>" +
+      '      <button type="button" class="btn btn-soft btn-primary-grow" data-action="start-match">' + ICONS.play + "<span>" + escapeHtml(t.playAgainBtn) + "</span></button>" +
+      "    </div>" +
+      "  </div>" +
+      "</div>";
+  }
+
+  // ---------- Settings Overlay (General / Rules / Co-op Tables / Custom Decks) ----------
   function renderCoopTableHtml(title, tableData) {
     var t = getT();
     var counts = [2, 3, 4, 5, 6, 7, 8];
     var headerCols = counts
-      .map(function (n) {
-        return '<th class="mono" style="color:#13294b;">' + n + " " + escapeHtml(t.tablePlayersShort) + "</th>";
-      })
+      .map(function (n) { return '<th class="mono">' + n + " " + escapeHtml(t.tablePlayersShort) + "</th>"; })
       .join("");
-
     var bodyRows = [0, 1, 2, 3, 4]
       .map(function (rowIdx) {
         var cells = counts
           .map(function (n) {
-            var cell = tableData[n][rowIdx];
-            var txt = cell.maxScore === null ? cell.minScore + "+" : cell.minScore + "–" + cell.maxScore;
-            return '<td class="mono">' + txt + "</td>";
+            var c = tableData[n][rowIdx];
+            return '<td class="mono">' + (c.maxScore === null ? c.minScore + "+" : c.minScore + "–" + c.maxScore) + "</td>";
           })
           .join("");
-        return "<tr><td style=\"font-weight:600;color:#1e293b;\">" + escapeHtml(t.coopRanks[rowIdx]) + "</td>" + cells + "</tr>";
+        return '<tr><td style="font-weight:600;color:var(--ink);">' + escapeHtml(t.coopRanks[rowIdx]) + "</td>" + cells + "</tr>";
       })
       .join("");
 
     return (
-      '<section class="card stack-sm">' +
-      '  <h2 class="section-title">' + escapeHtml(title) + "</h2>" +
-      '  <div class="table-scroll">' +
-      '    <table class="coop-table">' +
-      "      <thead><tr><th>" + escapeHtml(t.tableResultCol) + "</th>" + headerCols + "</tr></thead>" +
-      "      <tbody>" + bodyRows + "</tbody>" +
-      "    </table>" +
-      "  </div>" +
+      '<section class="card">' +
+      '  <h3 class="section-heading" style="margin-bottom:8px;">' + escapeHtml(title) + "</h3>" +
+      '  <div class="table-scroll"><table class="coop-table"><thead><tr><th>' + escapeHtml(t.tableResultCol) + "</th>" + headerCols + "</tr></thead><tbody>" + bodyRows + "</tbody></table></div>" +
       "</section>"
     );
   }
 
-  function renderRulesPage() {
+  function renderSettingsModal() {
+    if (!ui.settingsOpen) {
+      elSettingsModal.classList.add("hidden");
+      elSettingsCard.innerHTML = "";
+      return;
+    }
+
     var t = getT();
-    var tabButtons = [
+    elSettingsModal.classList.remove("hidden");
+
+    var tabs = [
+      { id: "general", label: t.tabSettings },
       { id: "rules", label: t.tabRules },
       { id: "tables", label: t.tabTables },
       { id: "decks", label: t.tabDecks }
-    ]
+    ];
+
+    var tabsHtml = tabs
       .map(function (item) {
         return (
-          '<button type="button" class="tab-btn' + (ui.rulesTab === item.id ? " active" : "") + '" data-action="set-rules-tab" data-tab="' + item.id + '">' +
+          '<button type="button" class="sheet-tab-btn' + (ui.settingsTab === item.id ? " is-active" : "") + '" data-action="set-settings-tab" data-tab="' + item.id + '">' +
           escapeHtml(item.label) +
           "</button>"
         );
@@ -2114,61 +2520,115 @@
       .join("");
 
     var bodyHtml = "";
-    if (ui.rulesTab === "rules") {
-      bodyHtml =
-        '<div class="grid-2col">' +
-        '  <article class="card stack-sm">' +
-        '    <h2 class="section-title">' + escapeHtml(t.rulesSec1Title) + "</h2>" +
-        '    <ol class="stack-sm" style="font-size:14px;line-height:1.5;color:#334155;">' +
-        t.rulesSec1Items
-          .map(function (it) {
-            return '<li><strong style="color:#13294b;">' + escapeHtml(it.label) + "</strong> " + escapeHtml(it.text) + "</li>";
-          })
-          .join("") +
-        "    </ol>" +
-        "  </article>" +
-        '  <article class="card stack-sm">' +
-        '    <h2 class="section-title">' + escapeHtml(t.rulesSec2Title) + "</h2>" +
-        '    <ul class="stack-sm" style="font-size:14px;line-height:1.5;color:#334155;">' +
-        t.rulesSec2Items
-          .map(function (it) {
-            return '<li><strong style="color:#13294b;">' + escapeHtml(it.label) + "</strong> " + escapeHtml(it.text) + "</li>";
-          })
-          .join("") +
-        "    </ul>" +
-        "  </article>" +
-        '  <article class="card stack-sm" style="grid-column:1 / -1;">' +
-        '    <h2 class="section-title">' + escapeHtml(t.rulesSec3Title) + "</h2>" +
-        '    <div class="grid-2col" style="font-size:14px;line-height:1.5;color:#334155;">' +
-        '      <div class="stack-sm" style="gap:6px;">' +
-        '        <h3 class="font-display" style="font-size:15px;font-weight:800;color:#2563eb;">' + escapeHtml(t.rulesCoopTalkTitle) + "</h3>" +
-        "        <p>" + escapeHtml(t.rulesCoopTalkDesc) + "</p>" +
-        "      </div>" +
-        '      <div class="stack-sm" style="gap:6px;">' +
-        '        <h3 class="font-display" style="font-size:15px;font-weight:800;color:#e03a88;">' + escapeHtml(t.rulesCoopMindTitle) + "</h3>" +
-        "        <p>" + escapeHtml(t.rulesCoopMindDesc) + "</p>" +
-        "      </div>" +
-        "    </div>" +
-        "  </article>" +
-        "</div>";
-    } else if (ui.rulesTab === "tables") {
-      bodyHtml =
-        '<div class="stack-lg">' +
-        renderCoopTableHtml(t.tableTalkTitle, DATA.COOP_TALK_TABLE) +
-        renderCoopTableHtml(t.tableMindTitle, DATA.COOP_MIND_TABLE) +
-        "</div>";
-    } else {
-      var totalDefs = DATA.BASE_DEFINITION_CARDS.length + state.customDefinitions.length;
+
+    if (ui.settingsTab === "general") {
       var totalTasks = DATA.BASE_TASK_CARDS.length + state.customTasks.length;
+      var totalDefs = DATA.BASE_DEFINITION_CARDS.length + state.customDefinitions.length;
+      var usedTasksCount = Math.min(usedDeck.taskIds.length, totalTasks);
+      var usedDefsCount = Math.min(usedDeck.defIds.length, totalDefs);
+      var taskPct = totalTasks > 0 ? Math.round((usedTasksCount / totalTasks) * 100) : 0;
+      var defPct = totalDefs > 0 ? Math.round((usedDefsCount / totalDefs) * 100) : 0;
+      var isOnline = navigator.onLine;
+
+      var installRow = canShowInstall()
+        ? '<button type="button" class="btn btn-navy btn-full btn-sm" data-action="pwa-install" style="margin-top:6px;">' +
+          ICONS.download + "<span>" + escapeHtml(pwa.deferredPrompt ? t.installAppBtn : t.installIOSBtn) + "</span></button>"
+        : pwa.isInstalled
+          ? '<div class="muted-text" style="color:var(--emerald);font-weight:700;margin-top:4px;">' + escapeHtml(t.installedBadge) + "</div>"
+          : "";
+
+      bodyHtml =
+        '<section class="card">' +
+        '  <div class="setting-row">' +
+        '    <div>' +
+        '      <div class="section-heading">' + escapeHtml(t.darkThemeTitle) + "</div>" +
+        '      <div class="muted-text">' + escapeHtml(t.darkThemeDesc) + "</div>" +
+        "    </div>" +
+        '    <button type="button" class="switch-btn' + (settings.darkMode ? " is-on" : "") + '" role="switch" aria-checked="' + String(settings.darkMode) + '" data-action="toggle-setting" data-key="darkMode"><span class="switch-knob"></span></button>' +
+        "  </div>" +
+        '  <div class="setting-row">' +
+        '    <div>' +
+        '      <div class="section-heading">' + escapeHtml(t.wakeLockTitle) + "</div>" +
+        '      <div class="muted-text">' + escapeHtml(wakeLockSupported ? t.wakeLockDesc : t.wakeLockUnsupported) + "</div>" +
+        "    </div>" +
+        '    <button type="button" class="switch-btn' + (settings.keepScreenAwake ? " is-on" : "") + '" role="switch" aria-checked="' + String(settings.keepScreenAwake) + '" data-action="toggle-setting" data-key="keepScreenAwake"' + (!wakeLockSupported ? " disabled" : "") + '><span class="switch-knob"></span></button>' +
+        "  </div>" +
+        '  <div class="setting-row">' +
+        '    <div>' +
+        '      <div class="section-heading">' + escapeHtml(t.soundTitle) + "</div>" +
+        '      <div class="muted-text">' + escapeHtml(t.soundDesc) + "</div>" +
+        "    </div>" +
+        '    <button type="button" class="switch-btn' + (settings.soundEnabled ? " is-on" : "") + '" role="switch" aria-checked="' + String(settings.soundEnabled) + '" data-action="toggle-setting" data-key="soundEnabled"><span class="switch-knob"></span></button>' +
+        "  </div>" +
+        '  <div class="setting-row">' +
+        '    <div>' +
+        '      <div class="section-heading">' + escapeHtml(t.hapticsTitle) + "</div>" +
+        '      <div class="muted-text">' + escapeHtml(t.hapticsDesc) + "</div>" +
+        "    </div>" +
+        '    <button type="button" class="switch-btn' + (settings.hapticsEnabled ? " is-on" : "") + '" role="switch" aria-checked="' + String(settings.hapticsEnabled) + '" data-action="toggle-setting" data-key="hapticsEnabled"><span class="switch-knob"></span></button>' +
+        "  </div>" +
+        "</section>" +
+        '<section class="card" style="display:flex;flex-direction:column;gap:10px;">' +
+        "  <div>" +
+        '    <div class="section-heading">' + escapeHtml(t.deckMemoryTitle) + "</div>" +
+        '    <div class="muted-text">' + escapeHtml(t.deckMemoryDesc) + "</div>" +
+        "  </div>" +
+        "  <div>" +
+        '    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + escapeHtml(t.deckTasksProgress) + '</span><span class="mono">' + usedTasksCount + " " + escapeHtml(t.deckUsedOf) + " " + totalTasks + "</span></div>" +
+        '    <div class="deck-meter"><div class="deck-meter-fill is-soft" style="width:' + taskPct + '%;"></div></div>' +
+        "  </div>" +
+        "  <div>" +
+        '    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + escapeHtml(t.deckDefsProgress) + '</span><span class="mono">' + usedDefsCount + " " + escapeHtml(t.deckUsedOf) + " " + totalDefs + "</span></div>" +
+        '    <div class="deck-meter"><div class="deck-meter-fill" style="width:' + defPct + '%;"></div></div>' +
+        "  </div>" +
+        '  <button type="button" class="btn btn-neutral btn-full btn-sm" data-action="ask-reset-deck"' + (usedTasksCount === 0 && usedDefsCount === 0 ? " disabled" : "") + ">" + ICONS.shuffle + "<span>" + escapeHtml(t.resetDeckBtn) + "</span></button>" +
+        "</section>" +
+        '<section class="card" style="display:flex;flex-direction:column;gap:10px;">' +
+        "  <div>" +
+        '    <div class="section-heading">' + escapeHtml(t.reinstallTitle) + "</div>" +
+        '    <div class="muted-text" style="margin-top:2px;">' + escapeHtml(t.reinstallDesc) + "</div>" +
+        (!isOnline ? '<div class="muted-text" style="color:var(--rose);font-weight:700;margin-top:4px;">' + escapeHtml(t.reinstallOfflineHint) + "</div>" : "") +
+        "  </div>" +
+        installRow +
+        '  <button type="button" class="btn btn-outline btn-full btn-sm" data-action="ask-reinstall"' + (!isOnline ? " disabled" : "") + ">" + ICONS.reset + "<span>" + escapeHtml(t.reinstallBtn) + "</span></button>" +
+        "</section>";
+    } else if (ui.settingsTab === "rules") {
+      bodyHtml =
+        '<article class="card" style="display:flex;flex-direction:column;gap:8px;">' +
+        '  <h3 class="section-heading">' + escapeHtml(t.rulesSec1Title) + "</h3>" +
+        '  <ol class="rules-list">' +
+        t.rulesSec1Items.map(function (it) { return "<li><strong>" + escapeHtml(it.label) + "</strong> " + escapeHtml(it.text) + "</li>"; }).join("") +
+        "  </ol>" +
+        "</article>" +
+        '<article class="card" style="display:flex;flex-direction:column;gap:8px;">' +
+        '  <h3 class="section-heading">' + escapeHtml(t.rulesSec2Title) + "</h3>" +
+        '  <ul class="rules-list">' +
+        t.rulesSec2Items.map(function (it) { return "<li><strong>" + escapeHtml(it.label) + "</strong> " + escapeHtml(it.text) + "</li>"; }).join("") +
+        "  </ul>" +
+        "</article>" +
+        '<article class="card" style="display:flex;flex-direction:column;gap:8px;">' +
+        '  <h3 class="section-heading">' + escapeHtml(t.rulesSec3Title) + "</h3>" +
+        '  <div class="rules-list">' +
+        '    <p><strong style="color:var(--cobalt);">' + escapeHtml(t.rulesCoopTalkTitle) + ":</strong> " + escapeHtml(t.rulesCoopTalkDesc) + "</p>" +
+        '    <p><strong style="color:var(--soft);">' + escapeHtml(t.rulesCoopMindTitle) + ":</strong> " + escapeHtml(t.rulesCoopMindDesc) + "</p>" +
+        "  </div>" +
+        "</article>";
+    } else if (ui.settingsTab === "tables") {
+      bodyHtml =
+        renderCoopTableHtml(t.tableTalkTitle, DATA.COOP_TALK_TABLE) +
+        renderCoopTableHtml(t.tableMindTitle, DATA.COOP_MIND_TABLE);
+    } else {
+      var totalDefsC = DATA.BASE_DEFINITION_CARDS.length + state.customDefinitions.length;
+      var totalTasksC = DATA.BASE_TASK_CARDS.length + state.customTasks.length;
 
       var customDefsList = state.customDefinitions.length
-        ? '<div style="padding-top:10px;border-top:1px solid #f1f5f9;">' +
+        ? '<div style="padding-top:8px;border-top:1px solid var(--surface-subtle);">' +
           state.customDefinitions
             .map(function (c) {
               return (
                 '<div class="player-row" style="justify-content:space-between;font-size:13px;">' +
-                '  <span style="font-weight:600;">' + escapeHtml(c.sideA + " / " + c.sideB) + "</span>" +
-                '  <button type="button" class="icon-btn" data-action="del-custom" data-type="definition" data-id="' + escapeHtml(c.id) + '" aria-label="Delete">' + ICONS.trash + "</button>" +
+                '  <span style="font-weight:700;">' + escapeHtml(c.sideA + " / " + c.sideB) + "</span>" +
+                '  <button type="button" class="icon-btn danger" data-action="del-custom" data-type="definition" data-id="' + escapeHtml(c.id) + '" aria-label="Delete">' + ICONS.trash + "</button>" +
                 "</div>"
               );
             })
@@ -2177,13 +2637,13 @@
         : "";
 
       var customTasksList = state.customTasks.length
-        ? '<div style="padding-top:10px;border-top:1px solid #f1f5f9;">' +
+        ? '<div style="padding-top:8px;border-top:1px solid var(--surface-subtle);">' +
           state.customTasks
             .map(function (c) {
               return (
                 '<div class="player-row" style="justify-content:space-between;font-size:13px;">' +
-                '  <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(t.sideA + ": " + c.sideA.join(", ")) + "</span>" +
-                '  <button type="button" class="icon-btn" data-action="del-custom" data-type="task" data-id="' + escapeHtml(c.id) + '" aria-label="Delete">' + ICONS.trash + "</button>" +
+                '  <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(t.sideA + ": " + c.sideA.join(", ")) + "</span>" +
+                '  <button type="button" class="icon-btn danger" data-action="del-custom" data-type="task" data-id="' + escapeHtml(c.id) + '" aria-label="Delete">' + ICONS.trash + "</button>" +
                 "</div>"
               );
             })
@@ -2192,169 +2652,265 @@
         : "";
 
       var taskInputsA = [1, 2, 3, 4, 5]
-        .map(function (n) {
-          return '<input type="text" required name="taskA' + n + '" class="text-input" placeholder="' + escapeHtml(t.wordPlaceholder + " " + n) + '" />';
-        })
+        .map(function (n) { return '<input type="text" required name="taskA' + n + '" class="text-input" style="height:38px;font-size:13px;" placeholder="' + escapeHtml(t.wordPlaceholder + " " + n) + '" />'; })
         .join("");
-
       var taskInputsB = [1, 2, 3, 4, 5]
-        .map(function (n) {
-          return '<input type="text" required name="taskB' + n + '" class="text-input" placeholder="' + escapeHtml(t.wordPlaceholder + " " + n) + '" />';
-        })
+        .map(function (n) { return '<input type="text" required name="taskB' + n + '" class="text-input" style="height:38px;font-size:13px;" placeholder="' + escapeHtml(t.wordPlaceholder + " " + n) + '" />'; })
         .join("");
 
       bodyHtml =
-        '<div class="stack-lg">' +
-        '  <div class="grid-2btn" style="gap:12px;">' +
-        '    <div class="card">' +
-        '      <div class="muted">' + escapeHtml(t.defDeckCardTitle) + "</div>" +
-        '      <div class="mono" style="font-size:26px;font-weight:800;color:#13294b;margin-top:4px;">' + totalDefs + "</div>" +
-        '      <div class="muted tabular">' + totalDefs * 2 + " " + escapeHtml(DATA.pluralize(totalDefs * 2, "side", state.language)) + " (" + escapeHtml(t.customWord) + ": " + state.customDefinitions.length + ")</div>" +
-        "    </div>" +
-        '    <div class="card">' +
-        '      <div class="muted">' + escapeHtml(t.taskDeckCardTitle) + "</div>" +
-        '      <div class="mono" style="font-size:26px;font-weight:800;color:#13294b;margin-top:4px;">' + totalTasks + "</div>" +
-        '      <div class="muted tabular">' + totalTasks * 10 + " " + escapeHtml(DATA.pluralize(totalTasks * 10, "word", state.language)) + " (" + escapeHtml(t.customWord) + ": " + state.customTasks.length + ")</div>" +
-        "    </div>" +
+        '<div class="grid-2">' +
+        '  <div class="card">' +
+        '    <div class="muted-text">' + escapeHtml(t.defDeckCardTitle) + "</div>" +
+        '    <div class="mono" style="font-size:24px;font-weight:800;color:var(--text-strong);">' + totalDefsC + "</div>" +
+        '    <div class="muted-text tabular">' + escapeHtml(t.customWord) + ": " + state.customDefinitions.length + "</div>" +
         "  </div>" +
-        (ui.savedToast ? '<div class="toast-success">' + escapeHtml(ui.savedToast) + "</div>" : "") +
-        '  <div class="grid-2col">' +
-        '    <form id="custom-def-form" class="card stack-md">' +
-        "      <div>" +
-        '        <h2 class="section-title">' + escapeHtml(t.addDefTitle) + "</h2>" +
-        '        <p class="muted" style="margin-top:2px;">' + escapeHtml(t.addDefDesc) + "</p>" +
-        "      </div>" +
-        '      <div class="grid-2btn" style="gap:10px;">' +
-        '        <label class="stack-sm" style="gap:4px;">' +
-        '          <span class="muted" style="font-weight:600;">' + escapeHtml(t.sideAInput) + "</span>" +
-        '          <input type="text" required name="defA" class="text-input" placeholder="' + escapeHtml(t.defPlaceholderA) + '" />' +
-        "        </label>" +
-        '        <label class="stack-sm" style="gap:4px;">' +
-        '          <span class="muted" style="font-weight:600;">' + escapeHtml(t.sideBInput) + "</span>" +
-        '          <input type="text" required name="defB" class="text-input" placeholder="' + escapeHtml(t.defPlaceholderB) + '" />' +
-        "        </label>" +
-        "      </div>" +
-        '      <button type="submit" class="btn btn-yellow btn-full">' + ICONS.plus + "<span>" + escapeHtml(t.addDefBtn) + "</span></button>" +
+        '  <div class="card">' +
+        '    <div class="muted-text">' + escapeHtml(t.taskDeckCardTitle) + "</div>" +
+        '    <div class="mono" style="font-size:24px;font-weight:800;color:var(--text-strong);">' + totalTasksC + "</div>" +
+        '    <div class="muted-text tabular">' + escapeHtml(t.customWord) + ": " + state.customTasks.length + "</div>" +
+        "  </div>" +
+        "</div>" +
+        '<form id="custom-def-form" class="card" style="display:flex;flex-direction:column;gap:10px;">' +
+        '  <div><div class="section-heading">' + escapeHtml(t.addDefTitle) + '</div><div class="muted-text">' + escapeHtml(t.addDefDesc) + "</div></div>" +
+        '  <div class="grid-2">' +
+        '    <input type="text" required name="defA" class="text-input" style="height:40px;font-size:13px;" placeholder="' + escapeHtml(t.defPlaceholderA) + '" />' +
+        '    <input type="text" required name="defB" class="text-input" style="height:40px;font-size:13px;" placeholder="' + escapeHtml(t.defPlaceholderB) + '" />' +
+        "  </div>" +
+        '  <button type="submit" class="btn btn-warm btn-full btn-sm">' + ICONS.plus + "<span>" + escapeHtml(t.addDefBtn) + "</span></button>" +
         customDefsList +
-        "    </form>" +
-        '    <form id="custom-task-form" class="card stack-md">' +
-        "      <div>" +
-        '        <h2 class="section-title">' + escapeHtml(t.addTaskTitle) + "</h2>" +
-        '        <p class="muted" style="margin-top:2px;">' + escapeHtml(t.addTaskDesc) + "</p>" +
-        "      </div>" +
-        '      <div class="grid-2btn" style="gap:12px;">' +
-        '        <div class="stack-sm" style="gap:8px;">' +
-        '          <div style="font-size:12px;font-weight:700;color:#13294b;">' + escapeHtml(t.sideAInput) + " (1–5)</div>" +
-        taskInputsA +
-        "        </div>" +
-        '        <div class="stack-sm" style="gap:8px;">' +
-        '          <div style="font-size:12px;font-weight:700;color:#13294b;">' + escapeHtml(t.sideBInput) + " (1–5)</div>" +
-        taskInputsB +
-        "        </div>" +
-        "      </div>" +
-        '      <button type="submit" class="btn btn-navy btn-full">' + ICONS.plus + "<span>" + escapeHtml(t.addTaskBtn) + "</span></button>" +
-        customTasksList +
-        "    </form>" +
+        "</form>" +
+        '<form id="custom-task-form" class="card" style="display:flex;flex-direction:column;gap:10px;">' +
+        '  <div><div class="section-heading">' + escapeHtml(t.addTaskTitle) + '</div><div class="muted-text">' + escapeHtml(t.addTaskDesc) + "</div></div>" +
+        '  <div class="grid-2">' +
+        '    <div style="display:flex;flex-direction:column;gap:6px;"><div style="font-size:11px;font-weight:800;color:var(--text-strong);">' + escapeHtml(t.sideAInput) + "</div>" + taskInputsA + "</div>" +
+        '    <div style="display:flex;flex-direction:column;gap:6px;"><div style="font-size:11px;font-weight:800;color:var(--text-strong);">' + escapeHtml(t.sideBInput) + "</div>" + taskInputsB + "</div>" +
         "  </div>" +
+        '  <button type="submit" class="btn btn-navy btn-full btn-sm">' + ICONS.plus + "<span>" + escapeHtml(t.addTaskBtn) + "</span></button>" +
+        customTasksList +
+        "</form>";
+    }
+
+    elSettingsCard.innerHTML =
+      '<div class="sheet-header">' +
+      '  <div class="sheet-top-row">' +
+      '    <h2 id="settings-modal-title" class="page-heading" style="font-size:20px;">' + escapeHtml(t.settingsTitle) + "</h2>" +
+      '    <button type="button" class="icon-btn" data-action="close-settings" aria-label="' + escapeHtml(t.closeBtn) + '">' + ICONS.close + "</button>" +
+      "  </div>" +
+      '  <div class="sheet-tabs">' + tabsHtml + "</div>" +
+      "</div>" +
+      '<div class="sheet-body">' + bodyHtml + "</div>";
+  }
+
+  // ---------- Action Confirmation & Quick Picker Modals ----------
+  function renderConfirmModal() {
+    if (!ui.confirmType) {
+      elConfirmModal.classList.add("hidden");
+      elConfirmCard.innerHTML = "";
+      return;
+    }
+
+    var t = getT();
+    elConfirmModal.classList.remove("hidden");
+    var html = "";
+
+    if (ui.confirmType === "exit") {
+      var isVictoryExit = activePage === "victory" || state.gameFinished;
+      var exitBodyText = isVictoryExit
+        ? t.exitFinishedBody
+        : hasActiveMatch()
+          ? t.exitModalBody
+          : t.exitSetupBody;
+      var delBtn =
+        !isVictoryExit && hasActiveMatch()
+          ? '<button type="button" class="btn btn-danger btn-full" data-action="confirm-exit-delete">' + ICONS.trash + "<span>" + escapeHtml(t.exitAndReset) + "</span></button>"
+          : "";
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.exitModalTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(exitBodyText) + "</p>" +
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '  <button type="button" class="btn btn-navy btn-full" data-action="confirm-exit-home">' + ICONS.home + "<span>" + escapeHtml(t.exitToMenu) + "</span></button>" +
+        delBtn +
+        '  <button type="button" class="btn btn-neutral btn-full" data-action="close-confirm">' + escapeHtml(t.stayInGame) + "</button>" +
+        "</div>";
+    } else if (ui.confirmType === "delete_match") {
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.deleteGameTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(t.deleteGameBody) + "</p>" +
+        '<div class="grid-2">' +
+        '  <button type="button" class="btn btn-neutral" data-action="close-confirm">' + escapeHtml(t.cancelBtn) + "</button>" +
+        '  <button type="button" class="btn btn-danger-solid" data-action="confirm-delete-match">' + escapeHtml(t.deleteGameConfirm) + "</button>" +
+        "</div>";
+    } else if (ui.confirmType === "start_fresh") {
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.startFreshConfirmTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(t.startFreshConfirmBody) + "</p>" +
+        '<div class="grid-2">' +
+        '  <button type="button" class="btn btn-neutral" data-action="close-confirm">' + escapeHtml(t.cancelBtn) + "</button>" +
+        '  <button type="button" class="btn btn-soft" data-action="confirm-start-fresh">' + escapeHtml(t.startFreshConfirmBtn) + "</button>" +
+        "</div>";
+    } else if (ui.confirmType === "scoring_rules") {
+      var items =
+        state.mode === "competitive"
+          ? [t.compRule1, t.compRule2, t.compRule3, t.compRule4]
+          : state.mode === "coop_talk"
+            ? [t.coopTalkRule1, t.coopTalkRule2, t.coopTalkRule3]
+            : [t.coopMindRule1, t.coopMindRule2, t.coopMindRule3];
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.scoringRulesTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.closeBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<ul class="rules-list" style="list-style:disc;padding-left:18px;">' +
+        items.map(function (line) { return "<li>" + escapeHtml(line) + "</li>"; }).join("") +
+        "</ul>" +
+        '<button type="button" class="btn btn-navy btn-full btn-sm" data-action="close-confirm">' + escapeHtml(t.closeBtn) + "</button>";
+    } else if (ui.confirmType === "confirm_zero_turn") {
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.confirmNextTurnTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(t.confirmNextTurnNoPoints) + "</p>" +
+        '<div class="grid-2">' +
+        '  <button type="button" class="btn btn-neutral" data-action="close-confirm">' + escapeHtml(t.cancelBtn) + "</button>" +
+        '  <button type="button" class="btn btn-soft" data-action="confirm-zero-turn">' + escapeHtml(t.confirmNextTurnBtn) + "</button>" +
+        "</div>";
+    } else if (ui.confirmType === "reset_deck") {
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.resetDeckConfirmTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm" aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(t.resetDeckConfirmBody) + "</p>" +
+        '<div class="grid-2">' +
+        '  <button type="button" class="btn btn-neutral" data-action="close-confirm">' + escapeHtml(t.cancelBtn) + "</button>" +
+        '  <button type="button" class="btn btn-navy" data-action="confirm-reset-deck">' + escapeHtml(t.resetDeckConfirmBtn) + "</button>" +
+        "</div>";
+    } else if (ui.confirmType === "reinstall") {
+      html =
+        '<div class="sheet-top-row">' +
+        '  <h2 id="confirm-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.reinstallConfirmTitle) + "</h2>" +
+        '  <button type="button" class="icon-btn" data-action="close-confirm"' + (ui.reinstalling ? " disabled" : "") + ' aria-label="' + escapeHtml(t.cancelBtn) + '">' + ICONS.close + "</button>" +
+        "</div>" +
+        '<p class="muted-text" style="font-size:14px;">' + escapeHtml(t.reinstallConfirmBody) + "</p>" +
+        '<div class="grid-2">' +
+        '  <button type="button" class="btn btn-neutral" data-action="close-confirm"' + (ui.reinstalling ? " disabled" : "") + ">" + escapeHtml(t.cancelBtn) + "</button>" +
+        '  <button type="button" class="btn btn-navy" data-action="confirm-reinstall"' + (ui.reinstalling ? " disabled" : "") + ">" + escapeHtml(ui.reinstalling ? t.reinstallProgress : t.reinstallConfirmBtn) + "</button>" +
         "</div>";
     }
 
-    var isOnline = navigator.onLine;
-    var reinstallBtnsHtml =
-      !ui.confirmReinstall || !isOnline
-        ? '<button type="button" class="btn btn-soft" data-action="ask-reinstall"' + (!isOnline ? " disabled" : "") + ' style="font-size:13px;">' +
-          ICONS.reset +
-          "<span>" + escapeHtml(t.reinstallBtn) + "</span></button>"
-        : '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-          '  <button type="button" class="btn btn-navy" data-action="confirm-reinstall"' + (ui.reinstalling ? " disabled" : "") + ' style="font-size:13px;">' +
-          ICONS.reset +
-          "    <span>" + escapeHtml(ui.reinstalling ? t.reinstallProgress : t.reinstallConfirmBtn) + "</span>" +
-          "  </button>" +
-          '  <button type="button" class="btn btn-soft" data-action="cancel-reinstall"' + (ui.reinstalling ? " disabled" : "") + ' style="font-size:13px;">' +
-          escapeHtml(t.reinstallCancelBtn) +
-          "  </button>" +
-          "</div>";
+    elConfirmCard.innerHTML = html;
+  }
 
-    var offlineReinstallWarning = !isOnline
-      ? '<p style="font-size:12px;font-weight:600;color:#b45309;margin-top:4px;">' + escapeHtml(t.reinstallOfflineHint) + "</p>"
-      : "";
+  function renderIosModal() {
+    if (!ui.iosModalOpen) {
+      elIosModal.classList.add("hidden");
+      elIosCard.innerHTML = "";
+      return;
+    }
+    var t = getT();
+    elIosModal.classList.remove("hidden");
+    elIosCard.innerHTML =
+      '<div class="sheet-top-row">' +
+      '  <h2 id="ios-modal-title" class="page-heading" style="font-size:19px;">' + escapeHtml(t.iosInstallTitle) + "</h2>" +
+      '  <button type="button" class="icon-btn" data-action="close-ios" aria-label="' + escapeHtml(t.closeBtn) + '">' + ICONS.close + "</button>" +
+      "</div>" +
+      '<ol class="rules-list" style="font-size:14px;">' +
+      '  <li style="display:flex;gap:10px;"><strong>1.</strong><span>' + escapeHtml(t.iosInstallStep1) + "</span></li>" +
+      '  <li style="display:flex;gap:10px;"><strong>2.</strong><span>' + escapeHtml(t.iosInstallStep2) + "</span></li>" +
+      '  <li style="display:flex;gap:10px;"><strong>3.</strong><span>' + escapeHtml(t.iosInstallStep3) + "</span></li>" +
+      "</ol>" +
+      '<button type="button" class="btn btn-navy btn-full" data-action="close-ios">' + escapeHtml(t.closeBtn) + "</button>";
+  }
 
-    elMain.innerHTML =
-      '<div class="stack-lg">' +
-      '  <section class="setup-top" style="padding-bottom:12px;border-bottom:1px solid #e2e8f0;">' +
-      '    <h1 class="page-title">' + escapeHtml(t.rulesPageTitle) + "</h1>" +
-      '    <div class="tabs-bar">' + tabButtons + "</div>" +
-      "  </section>" +
-      bodyHtml +
-      '  <section class="card setup-top" style="gap:14px;">' +
-      '    <div class="stack-sm" style="gap:4px;max-width:560px;">' +
-      '      <h2 class="section-title">' + escapeHtml(t.reinstallTitle) + "</h2>" +
-      '      <p class="muted" style="line-height:1.45;">' + escapeHtml(t.reinstallDesc) + "</p>" +
-      offlineReinstallWarning +
-      "    </div>" +
-      '    <div style="flex-shrink:0;">' + reinstallBtnsHtml + "</div>" +
-      "  </section>" +
-      "</div>";
+  function renderModals() {
+    renderSettingsModal();
+    renderConfirmModal();
+    renderIosModal();
   }
 
   function renderMain() {
-    if (activePage === "setup") {
-      renderSetupPage();
-    } else if (activePage === "task") {
-      renderTaskPage();
-    } else if (activePage === "board") {
-      renderBoardPage();
-    } else if (activePage === "scoring") {
-      renderScoringPage();
-    } else if (activePage === "rules") {
-      renderRulesPage();
-    } else {
-      renderSetupPage();
-    }
+    if (activePage === "home") renderHomeScreen();
+    else if (activePage === "setup_mode") renderSetupModeScreen();
+    else if (activePage === "setup_players") renderSetupPlayersScreen();
+    else if (activePage === "handoff") renderHandoffScreen();
+    else if (activePage === "task") renderTaskScreen();
+    else if (activePage === "board") renderBoardScreen();
+    else if (activePage === "reveal") renderRevealScreen();
+    else if (activePage === "scoring") renderScoringScreen();
+    else if (activePage === "victory") renderVictoryScreen();
+    else renderHomeScreen();
   }
 
   function renderAll() {
     renderHeader();
-    renderContextStrip();
     renderMain();
     renderModals();
-    renderOfflineToast();
+    renderToast();
   }
 
-  // ---------- Global Delegated Event Handlers ----------
+  // ---------- Event Wiring ----------
   elLogoBtn.addEventListener("click", function () {
-    ui.exitModalOpen = true;
-    renderModals();
+    triggerVibrate(10);
+    if (activePage === "home") return;
+    ui.confirmType = "exit";
+    renderConfirmModal();
   });
 
   elLangBtn.addEventListener("click", toggleLanguage);
-  elRulesBtn.addEventListener("click", toggleRulesPage);
 
-  // Close modals on backdrop click or Escape
-  elExitModal.addEventListener("click", function (e) {
-    if (e.target === elExitModal) {
-      ui.exitModalOpen = false;
-      renderModals();
+  elSettingsBtn.addEventListener("click", function () {
+    triggerVibrate(10);
+    ui.settingsOpen = true;
+    renderSettingsModal();
+  });
+
+  // Close modals on backdrop click
+  elSettingsModal.addEventListener("click", function (e) {
+    if (e.target === elSettingsModal) {
+      ui.settingsOpen = false;
+      renderSettingsModal();
+    }
+  });
+  elConfirmModal.addEventListener("click", function (e) {
+    if (e.target === elConfirmModal && !ui.reinstalling) {
+      ui.confirmType = null;
+      renderConfirmModal();
     }
   });
   elIosModal.addEventListener("click", function (e) {
     if (e.target === elIosModal) {
       ui.iosModalOpen = false;
-      renderModals();
+      renderIosModal();
     }
   });
 
   window.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
-      if (ui.exitModalOpen || ui.iosModalOpen) {
-        ui.exitModalOpen = false;
+      if (ui.confirmType && !ui.reinstalling) {
+        ui.confirmType = null;
+        renderConfirmModal();
+      } else if (ui.iosModalOpen) {
         ui.iosModalOpen = false;
-        renderModals();
+        renderIosModal();
+      } else if (ui.settingsOpen) {
+        ui.settingsOpen = false;
+        renderSettingsModal();
       }
     }
   });
 
-  // Delegated click handler across app shell
+  // Delegated click handler
   document.getElementById("app").addEventListener("click", function (e) {
     var target = e.target;
     if (!target || !target.closest) return;
@@ -2362,34 +2918,68 @@
     if (!btn || btn.disabled) return;
 
     var action = btn.getAttribute("data-action");
-
     switch (action) {
-      case "toggle-sound":
-        toggleSound();
+      case "goto":
+        triggerVibrate(8);
+        setPage(btn.getAttribute("data-page") || "home");
         break;
-      case "pwa-install":
-        triggerInstall();
+      case "continue-game":
+        triggerVibrate(12);
+        setPage(lastPlayPage || "handoff");
         break;
-      case "close-exit":
-        ui.exitModalOpen = false;
-        renderModals();
+      case "home-start-new":
+        triggerVibrate(10);
+        if (hasActiveMatch()) {
+          ui.confirmType = "start_fresh";
+          renderConfirmModal();
+        } else {
+          setPage("setup_mode");
+        }
         break;
-      case "exit-menu":
-        exitToSetup(false);
+      case "ask-delete-match":
+        triggerVibrate(10);
+        ui.confirmType = "delete_match";
+        renderConfirmModal();
         break;
-      case "exit-reset":
-        exitToSetup(true);
+      case "confirm-delete-match":
+        triggerVibrate(16);
+        ui.confirmType = null;
+        deleteSavedMatch(true);
+        break;
+      case "confirm-start-fresh":
+        triggerVibrate(12);
+        ui.confirmType = null;
+        deleteSavedMatch(false);
+        setPage("setup_mode");
+        break;
+      case "confirm-exit-home":
+        triggerVibrate(10);
+        ui.confirmType = null;
+        if (activePage === "victory" || state.gameFinished) {
+          deleteSavedMatch(true);
+        } else {
+          setPage("home");
+        }
+        break;
+      case "confirm-exit-delete":
+        triggerVibrate(16);
+        ui.confirmType = null;
+        deleteSavedMatch(true);
+        break;
+      case "close-confirm":
+        ui.confirmType = null;
+        renderConfirmModal();
+        break;
+      case "close-settings":
+        ui.settingsOpen = false;
+        renderSettingsModal();
         break;
       case "close-ios":
         ui.iosModalOpen = false;
-        renderModals();
+        renderIosModal();
         break;
-      case "goto-page":
-        setPage(btn.getAttribute("data-page") || "setup");
-        break;
-      case "goto-board":
-        ui.taskPeeking = false;
-        setPage("board");
+      case "pwa-install":
+        triggerInstall();
         break;
       case "set-mode":
         setMode(btn.getAttribute("data-mode"));
@@ -2403,11 +2993,11 @@
       case "cycle-color":
         cyclePlayerColor(btn.getAttribute("data-id"));
         break;
-      case "reset-match":
-        resetMatch();
-        break;
-      case "start-game":
+      case "start-match":
         startNewGame();
+        break;
+      case "victory-home":
+        deleteSavedMatch(true);
         break;
       case "flip-side":
         flipCardsSide();
@@ -2418,63 +3008,50 @@
       case "draw-secret":
         drawRandomSecretWord();
         break;
-      case "toggle-task-peek":
-        ui.taskPeeking = !ui.taskPeeking;
-        vibrateTap(12);
-        renderMain();
-        break;
-      case "toggle-manual-picker":
-        ui.taskManualPickerOpen = !ui.taskManualPickerOpen;
-        renderMain();
-        if (ui.taskManualPickerOpen) {
-          scrollToId("task-secret-section", "center");
-        }
-        break;
-      case "pick-secret":
-        setManualSecretWord(Number(btn.getAttribute("data-num")));
-        break;
-      case "toggle-board-peek":
-        ui.boardPeekSecret = !ui.boardPeekSecret;
-        vibrateTap(10);
-        renderMain();
-        break;
       case "slot-split":
         setSlotDiscSplit(Number(btn.getAttribute("data-slot")), Number(btn.getAttribute("data-left")));
         break;
       case "nudge-left": {
-        var sIdxL = Number(btn.getAttribute("data-slot"));
-        var slotL = state.boardSlots[sIdxL];
-        if (slotL && !slotL.locked) {
-          var nextL = slotL.leftCount === null ? 6 : Math.min(6, slotL.leftCount + 1);
-          setSlotDiscSplit(sIdxL, nextL);
+        var idxL = Number(btn.getAttribute("data-slot"));
+        var slL = state.boardSlots[idxL];
+        if (slL && !slL.locked) {
+          setSlotDiscSplit(idxL, slL.leftCount === null ? 6 : Math.min(6, slL.leftCount + 1));
         }
         break;
       }
       case "nudge-right": {
-        var sIdxR = Number(btn.getAttribute("data-slot"));
-        var slotR = state.boardSlots[sIdxR];
-        if (slotR && !slotR.locked) {
-          var nextR = slotR.leftCount === null ? 0 : Math.max(0, slotR.leftCount - 1);
-          setSlotDiscSplit(sIdxR, nextR);
+        var idxR = Number(btn.getAttribute("data-slot"));
+        var slR = state.boardSlots[idxR];
+        if (slR && !slR.locked) {
+          setSlotDiscSplit(idxR, slR.leftCount === null ? 0 : Math.max(0, slR.leftCount - 1));
         }
         break;
       }
       case "lock-slot":
-        lockSlotAndScroll(Number(btn.getAttribute("data-slot")));
+        lockActiveSlot();
         break;
-      case "unlock-last-slot":
+      case "unlock-last":
         unlockLastSlot();
         break;
-      case "toggle-scoring-reveal":
-        ui.scoringWordRevealed = !ui.scoringWordRevealed;
-        if (ui.scoringWordRevealed) {
-          ui.scoringConfirmAdvance = false;
-        }
-        vibrateTap(ui.scoringWordRevealed ? 18 : 10);
-        renderMain();
-        if (ui.scoringWordRevealed) {
-          scrollToId("score-table-section", "start");
-        }
+      case "open-scoring-rules":
+        triggerVibrate(8);
+        ui.confirmType = "scoring_rules";
+        renderConfirmModal();
+        break;
+      case "set-scoring-mode":
+        setScoringMode(btn.getAttribute("data-mode"));
+        break;
+      case "auto-toggle-guesser":
+        toggleAutoGuesser(btn.getAttribute("data-id"));
+        break;
+      case "auto-toggle-nobody":
+        toggleAutoNobody();
+        break;
+      case "auto-talk-slot":
+        selectAutoTalkSlot(Number(btn.getAttribute("data-slot")));
+        break;
+      case "auto-mind-slot":
+        toggleAutoMindSlot(Number(btn.getAttribute("data-slot")));
         break;
       case "adj-player":
         adjustPlayerTurnScore(btn.getAttribute("data-id"), Number(btn.getAttribute("data-delta")));
@@ -2485,62 +3062,70 @@
       case "reset-turn-deltas":
         resetCurrentTurnDeltas();
         break;
-      case "next-turn": {
-        var hasDeltas =
+      case "finish-turn": {
+        var explicitZero =
+          state.autoNobodyGuessed ||
+          (state.mode === "coop_talk" && state.autoCoopTalkSlot !== null);
+        var hasPoints =
           state.mode === "competitive"
             ? Object.keys(state.currentTurnDeltas).some(function (k) { return (state.currentTurnDeltas[k] || 0) !== 0; })
             : state.currentTurnTeamDelta !== 0;
-        var wordUnrevealed = state.secretWordNumber !== null && !ui.scoringWordRevealed;
-        if ((wordUnrevealed || !hasDeltas) && !ui.scoringConfirmAdvance) {
-          vibrateTap(12);
-          ui.scoringConfirmAdvance = true;
-          renderMain();
+        if (!hasPoints && !explicitZero) {
+          triggerVibrate(10);
+          ui.confirmType = "confirm_zero_turn";
+          renderConfirmModal();
         } else {
           completeTurnAndAdvance();
         }
         break;
       }
-      case "cancel-next-turn":
-        ui.scoringConfirmAdvance = false;
-        renderMain();
-        break;
-      case "confirm-next-turn":
+      case "confirm-zero-turn":
+        ui.confirmType = null;
         completeTurnAndAdvance();
         break;
-      case "toggle-rules-acc":
-        ui.scoringRulesOpenMobile = !ui.scoringRulesOpenMobile;
-        renderMain();
+      case "set-settings-tab":
+        triggerVibrate(6);
+        ui.settingsTab = btn.getAttribute("data-tab") || "general";
+        renderSettingsModal();
         break;
-      case "toggle-history-acc":
-        ui.scoringHistoryOpenMobile = !ui.scoringHistoryOpenMobile;
-        renderMain();
+      case "toggle-setting": {
+        var key = btn.getAttribute("data-key");
+        if (key in settings) {
+          settings[key] = !settings[key];
+          saveSettings();
+          if (key === "darkMode") applyTheme();
+          if (key === "keepScreenAwake") syncWakeLock();
+          if (settings.hapticsEnabled) triggerVibrate(12);
+          if (key === "soundEnabled" && settings.soundEnabled) playDiscClick();
+          renderSettingsModal();
+        }
         break;
-      case "set-rules-tab":
-        ui.rulesTab = btn.getAttribute("data-tab") || "rules";
-        renderMain();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      case "ask-reset-deck":
+        triggerVibrate(10);
+        ui.confirmType = "reset_deck";
+        renderConfirmModal();
         break;
-      case "del-custom":
-        deleteCustomCard(btn.getAttribute("data-type"), btn.getAttribute("data-id"));
+      case "confirm-reset-deck":
+        ui.confirmType = null;
+        resetDeckMemory();
         break;
       case "ask-reinstall":
         if (!navigator.onLine) break;
-        vibrateTap(12);
-        ui.confirmReinstall = true;
-        renderMain();
-        break;
-      case "cancel-reinstall":
-        vibrateTap(8);
-        ui.confirmReinstall = false;
-        renderMain();
+        triggerVibrate(10);
+        ui.confirmType = "reinstall";
+        renderConfirmModal();
         break;
       case "confirm-reinstall":
         reinstallApp();
         break;
+      case "del-custom":
+        deleteCustomCard(btn.getAttribute("data-type"), btn.getAttribute("data-id"));
+        break;
     }
   });
 
-  // Update player names in-place without re-rendering DOM (keeps focus & keyboard open!)
+  // Player name inline input (keeps keyboard open without re-rendering)
   elMain.addEventListener("input", function (e) {
     var input = e.target;
     if (!input || !input.getAttribute) return;
@@ -2555,8 +3140,8 @@
     }
   });
 
-  // Custom deck forms submit handler
-  elMain.addEventListener("submit", function (e) {
+  // Custom deck forms inside Settings modal
+  elSettingsCard.addEventListener("submit", function (e) {
     var form = e.target;
     if (!form) return;
     if (form.id === "custom-def-form") {
@@ -2582,13 +3167,12 @@
     }
   });
 
-  // Pointer drag on explanation board disc grooves
+  // ---------- Pointer Drag on Board Grooves + Hold-to-Reveal ----------
   var activeDragSlot = null;
 
   function applyGroovePointer(grooveEl, clientX) {
     var slotIdx = Number(grooveEl.getAttribute("data-groove-slot"));
-    var activeSlotIndex = findActiveSlotIndex();
-    if (slotIdx !== activeSlotIndex) return;
+    if (slotIdx !== findActiveSlotIndex()) return;
     var rect = grooveEl.getBoundingClientRect();
     if (rect.width <= 0) return;
     var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
@@ -2597,13 +3181,20 @@
   }
 
   elMain.addEventListener("pointerdown", function (e) {
+    var holdEl = e.target && e.target.closest ? e.target.closest("[data-hold-mode]") : null;
+    if (holdEl) {
+      e.preventDefault();
+      try { holdEl.setPointerCapture(e.pointerId); } catch (err) {}
+      startHold(holdEl, holdEl.getAttribute("data-hold-mode"));
+      return;
+    }
+
     var groove = e.target && e.target.closest ? e.target.closest("[data-groove-slot]") : null;
-    if (!groove || !groove.classList.contains("editable")) return;
-    activeDragSlot = Number(groove.getAttribute("data-groove-slot"));
-    try {
-      groove.setPointerCapture(e.pointerId);
-    } catch (err) {}
-    applyGroovePointer(groove, e.clientX);
+    if (groove && groove.classList.contains("editable")) {
+      activeDragSlot = Number(groove.getAttribute("data-groove-slot"));
+      try { groove.setPointerCapture(e.pointerId); } catch (err) {}
+      applyGroovePointer(groove, e.clientX);
+    }
   });
 
   elMain.addEventListener("pointermove", function (e) {
@@ -2616,15 +3207,34 @@
     applyGroovePointer(groove, e.clientX);
   });
 
+  elMain.addEventListener("contextmenu", function (e) {
+    if (e.target && e.target.closest && e.target.closest("[data-hold-mode]")) {
+      e.preventDefault();
+    }
+  });
+
   window.addEventListener("pointerup", function () {
     activeDragSlot = null;
+    cancelHold(true);
   });
   window.addEventListener("pointercancel", function () {
     activeDragSlot = null;
+    cancelHold(false);
+  });
+  window.addEventListener("blur", function () {
+    activeDragSlot = null;
+    cancelHold(false);
   });
 
-  // Keyboard support on explanation board disc grooves (ArrowLeft / ArrowRight / Home / End)
+  // Keyboard support for grooves & hold buttons
   elMain.addEventListener("keydown", function (e) {
+    var holdEl = e.target && e.target.closest ? e.target.closest("[data-hold-mode]") : null;
+    if (holdEl && (e.key === " " || e.key === "Enter") && !e.repeat) {
+      e.preventDefault();
+      startHold(holdEl, holdEl.getAttribute("data-hold-mode"));
+      return;
+    }
+
     var groove = e.target && e.target.closest ? e.target.closest("[data-groove-slot]") : null;
     if (!groove || !groove.classList.contains("editable")) return;
     var slotIdx = Number(groove.getAttribute("data-groove-slot"));
@@ -2646,28 +3256,29 @@
     }
   });
 
-  // ---------- Accidental Reload / Tab-Close Protection ----------
+  window.addEventListener("keyup", function (e) {
+    if (e.key === " " || e.key === "Enter") {
+      cancelHold(true);
+    }
+  });
+
+  // ---------- Accidental Reload / Tab-Close Guard ----------
   window.addEventListener("beforeunload", function (e) {
     if (allowIntentionalReload) return;
-    if (state.gameStarted && !state.gameFinished) {
+    if (hasActiveMatch()) {
       e.preventDefault();
       e.returnValue = "";
     }
   });
 
-  // ---------- Online / Offline & PWA Install Events ----------
-  function handleConnectivityChange() {
-    if (!navigator.onLine) {
-      ui.confirmReinstall = false;
-    }
-    renderOfflineToast();
-    if (activePage === "rules") {
-      renderMain();
-    }
+  // ---------- Connectivity & PWA Install Events ----------
+  function handleConnectivity() {
+    renderToast();
+    if (ui.settingsOpen) renderSettingsModal();
   }
 
-  window.addEventListener("online", handleConnectivityChange);
-  window.addEventListener("offline", handleConnectivityChange);
+  window.addEventListener("online", handleConnectivity);
+  window.addEventListener("offline", handleConnectivity);
 
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
@@ -2681,8 +3292,13 @@
     renderAll();
   });
 
-  // ---------- Isolated Service Worker Registration (GitHub Pages Safe) ----------
-  if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+  // ---------- Strictly Isolated Service Worker Registration (GitHub Pages Safe) ----------
+  if (
+    "serviceWorker" in navigator &&
+    (window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+  ) {
     window.addEventListener("load", function () {
       navigator.serviceWorker
         .register("./sw.js", { scope: "./" })
@@ -2692,7 +3308,11 @@
     });
   }
 
-  // Initial render & wake lock sync
+  // Initial Boot
+  applyTheme();
   syncWakeLock();
   renderAll();
+  if (activePage === "victory") {
+    startConfetti();
+  }
 })();

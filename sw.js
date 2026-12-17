@@ -1,7 +1,7 @@
 // Strictly isolated Service Worker for «Тёплое с мягким» (Vanilka)
 // Safe for multi-app GitHub Pages hosting: only touches its own cache prefix and own scope.
 const CACHE_PREFIX = 'teploe-s-myagkim-vanilka-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 
 const PRECACHE_ASSETS = [
   './',
@@ -19,7 +19,13 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        PRECACHE_ASSETS.map((asset) =>
+          cache.add(new Request(asset, { cache: 'reload' }))
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -46,9 +52,17 @@ self.addEventListener('fetch', (event) => {
     return; // Never intercept other apps hosted on the same GitHub Pages origin
   }
 
+  const reqUrl = new URL(req.url);
+  if (reqUrl.searchParams.has('reinstall')) {
+    event.respondWith(
+      fetch(req).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.match(req).then((cached) => {
+      cache.match(req, { ignoreSearch: req.mode === 'navigate' }).then((cached) => {
         if (cached) {
           // Stale-while-revalidate in background when online
           fetch(req)

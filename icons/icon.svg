@@ -1,9 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#13294B"/>
-  <rect x="28" y="25" width="72" height="12" rx="6" fill="#FFFFFF"/>
-  <circle cx="64" cy="31" r="10.5" fill="#E03A88"/>
-  <path d="M24 92V44L47 60H81L104 44V92C104 100 97.5 106 89.5 106H38.5C30.5 106 24 100 24 92Z" fill="#F4C430"/>
-  <circle cx="50" cy="76" r="5.5" fill="#13294B"/>
-  <circle cx="78" cy="76" r="5.5" fill="#13294B"/>
-  <path d="M58 86L64 92L70 86" stroke="#13294B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A335C"/>
+      <stop offset="100%" stop-color="#0E1D36"/>
+    </linearGradient>
+    <linearGradient id="warmGrad" x1="120" y1="88" x2="360" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#F2B11C"/>
+    </linearGradient>
+    <linearGradient id="softGrad" x1="140" y1="306" x2="380" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F566A3"/>
+      <stop offset="100%" stop-color="#D42670"/>
+    </linearGradient>
+    <linearGradient id="grooveGrad" x1="76" y1="222" x2="436" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6ECF7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="4"/>
+
+  <!-- Top Warm Half ("Тёплое" — sun dome with crisp rays) -->
+  <rect x="249" y="54" width="14" height="24" rx="7" fill="#FFE066"/>
+  <rect x="148" y="84" width="14" height="24" rx="7" transform="rotate(-38 148 84)" fill="#F9CA48"/>
+  <rect x="350" y="92" width="14" height="24" rx="7" transform="rotate(38 350 92)" fill="#F9CA48"/>
+  <path d="M144 202C144 140.144 194.144 90 256 90C317.856 90 368 140.144 368 202H144Z" fill="url(#warmGrad)"/>
+  <circle cx="232" cy="144" r="18" fill="#FFF7D6" fill-opacity="0.48"/>
+
+  <!-- Central Tabletop Disc Slider Groove -->
+  <rect x="76" y="222" width="360" height="68" rx="34" fill="url(#grooveGrad)"/>
+  <rect x="80" y="226" width="352" height="60" rx="30" stroke="#CBD5E1" stroke-width="4"/>
+  <rect x="254" y="234" width="4" height="44" rx="2" fill="#CBD5E1"/>
+
+  <!-- Sliding Discs (2 Warm Gold left, 3 Soft Magenta right) -->
+  <circle cx="118" cy="256" r="20" fill="#F2B11C"/>
+  <circle cx="113" cy="250" r="6" fill="#FFF4C4" fill-opacity="0.72"/>
+  <circle cx="166" cy="256" r="20" fill="#F2B11C"/>
+  <circle cx="161" cy="250" r="6" fill="#FFF4C4" fill-opacity="0.72"/>
+
+  <circle cx="298" cy="256" r="20" fill="#E1357E"/>
+  <circle cx="293" cy="250" r="6" fill="#FFC4DD" fill-opacity="0.68"/>
+  <circle cx="346" cy="256" r="20" fill="#E1357E"/>
+  <circle cx="341" cy="250" r="6" fill="#FFC4DD" fill-opacity="0.68"/>
+  <circle cx="394" cy="256" r="20" fill="#E1357E"/>
+  <circle cx="389" cy="250" r="6" fill="#FFC4DD" fill-opacity="0.68"/>
+
+  <!-- Bottom Soft Half ("Мягкое" — symmetric 3-lobe fluffy cloud) -->
+  <path d="M138 310H374C374 348 349 376 315 380C305 406 283 422 256 422C229 422 207 406 197 380C163 376 138 348 138 310Z" fill="url(#softGrad)"/>
+  <ellipse cx="220" cy="346" rx="30" ry="11" fill="#FFB3D4" fill-opacity="0.34"/>
 </svg>
